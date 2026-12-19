@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NEON//OPS horizon</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .sheet { width: 1600px; height: 940px; padding: 44px 56px; display: flex; flex-direction: column; gap: 26px; }
+  h1 { margin: 0; font: 600 40px/1 var(--mono); letter-spacing: .04em; }
+  h1 b { color: var(--teal); font-weight: 600; }
+  .lede { margin: 10px 0 0; color: var(--muted); font-size: 16px; }
+  .main { display: grid; grid-template-columns: 236px 1000px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .read { display: flex; flex-direction: column; gap: 3px; font: 13px/1.5 var(--mono); padding-top: 44px; }
+  .read dt { color: var(--muted); font-size: 11px; letter-spacing: .12em; margin-top: 12px; }
+  .read dd { margin: 0; }
+  .frame .scene { width: 1000px; height: 560px; display: block; }
+  .frame .plate .meta b { font-weight: 500; }
+  .insets { display: flex; flex-direction: column; gap: 14px; padding-top: 44px; }
+  .inset canvas { width: 100%; height: 150px; display: block; }
+  .inset figcaption { padding: 8px 10px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .inset figcaption b { color: var(--text); font-weight: 500; }
+  .notes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .notes h2 { margin: 0 0 8px; font: 600 15px/1 var(--mono); }
+  .notes p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .calm-only, .attn-only { display: contents; }
+  body.attn .calm-only, body:not(.attn) .attn-only { display: none; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>NEON<b>//</b>OPS horizon</h1>
+    <p class="lede">A living window on the whole system. Calm night when nothing needs you; amber dusk when something does.</p>
+  </header>
+
+  <div class="main">
+    <dl class="read">
+      <span class="calm-only">
+        <dt>ATTENTION</dt><dd style="color: var(--teal); font-size: 28px; line-height: 1.1">00</dd>
+        <dt>CHECKS</dt><dd>14 of 14 passing</dd>
+        <dt>LAST SYNC</dt><dd>4 min ago</dd>
+        <dt>AGENTS</dt><dd style="color: var(--violet)">1 active</dd><dd class="muted">5 idle or unknown</dd>
+        <dt>RELEASE</dt><dd>release/2026-12-18</dd><dd class="muted">gate green</dd>
+        <dt>SEA STATE</dt><dd style="color: var(--cyan)">calm</dd>
+      </span>
+      <span class="attn-only">
+        <dt>ATTENTION</dt><dd style="color: var(--amber); font-size: 28px; line-height: 1.1">05</dd>
+        <dt>CHECKS</dt><dd style="color: var(--amber)">1 failed</dd><dd class="muted">CI on PR #171</dd>
+        <dt>LAST SYNC</dt><dd>4 min ago</dd>
+        <dt>AGENTS</dt><dd style="color: var(--violet)">1 active</dd><dd style="color: var(--amber)">1 blocked</dd>
+        <dt>RELEASE</dt><dd>release/2026-12-18</dd><dd style="color: var(--amber)">waits for you, 1 d</dd>
+        <dt>SEA STATE</dt><dd style="color: var(--amber)">dusk</dd>
+      </span>
+    </dl>
+
+    <figure class="panel frame" style="margin: 0">
+      <div class="plate"><span>Horizon</span>
+        <span class="meta"><span class="calm-only">Nothing needs you</span><span class="attn-only" style="color: var(--amber)">5 items need you</span></span>
+      </div>
+      <canvas class="scene" id="main" aria-label="Moonlit sea with a starburst and glinting water"></canvas>
+    </figure>
+
+    <div class="insets">
+      <figure class="panel inset" style="margin: 0"><canvas id="calm"></canvas><figcaption><b>Calm.</b> Teal night, cool glints. Nothing waits on you.</figcaption></figure>
+      <figure class="panel inset" style="margin: 0"><canvas id="attn"></canvas><figcaption><b>Needs you.</b> Amber dusk while any attention item is open.</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="notes">
+    <section><h2>What it shows</h2><p>One fact: does anything need you? The scene turns amber when Attention required has items and goes back to night when it's empty. It never stands in for the numbers.</p></section>
+    <section><h2>Where it goes</h2><p>Its own panel, top left of the dashboard. Never behind other panels, where moving light would make data harder to read.</p></section>
+    <section><h2>How it behaves</h2><p>30 frames a second at most. Paused when the window is hidden or the panel is off screen. One still frame under reduced motion. Source: src/water-scene.js.</p></section>
+  </div>
+</div>
+<script src="water-scene.js"></script>
+<script>
+  var q = new URLSearchParams(location.search);
+  var attn = q.get('mood') === 'attention';
+  var still = q.has('time') ? { time: +q.get('time') } : {};
+  if (attn) document.body.classList.add('attn');
+  NeonWater.start(document.getElementById('main'), Object.assign({ mood: attn ? 1 : 0, scale: 1 }, still));
+  NeonWater.start(document.getElementById('calm'), Object.assign({ mood: 0, scale: 1 }, still));
+  NeonWater.start(document.getElementById('attn'), Object.assign({ mood: 1, scale: 1 }, still));
+</script>
+</body>
+</html>
