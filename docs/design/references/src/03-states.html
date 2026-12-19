@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NEON//OPS states</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  .sheet { width: 1600px; height: 1100px; padding: 48px 56px; display: flex; flex-direction: column; gap: 28px; }
+  h1 { margin: 0; font: 600 40px/1 var(--mono); letter-spacing: .04em; }
+  h1 b { color: var(--teal); font-weight: 600; }
+  .lede { margin: 10px 0 0; color: var(--muted); font-size: 16px; }
+  .grid { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto; gap: 24px; align-content: start; }
+  .body { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .srow { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 2px 12px; align-items: start; padding-bottom: 12px; border-bottom: 1px solid rgba(0,207,232,.12); }
+  .srow:last-child { border-bottom: 0; padding-bottom: 0; }
+  .srow .lamp { margin-top: 5px; }
+  .srow b { font-weight: 500; font-size: 14.5px; }
+  .srow small { grid-column: 2 / 4; font: 12px/1.45 var(--mono); color: var(--muted); }
+  .srow button { font: 12px/1 var(--mono); color: var(--text); background: none; border: 1px solid var(--line-strong); padding: 5px 9px; }
+  .note { font-size: 13.5px; color: var(--muted); line-height: 1.45; margin: 0; }
+  .card { border: 1px dashed var(--muted); background: rgba(5,8,9,.7); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .card .id { font: 11.5px/1 var(--mono); color: var(--muted); display: flex; justify-content: space-between; }
+  .card .ct { font-size: 14px; font-weight: 500; }
+  .card .ev { font: 12px/1.45 var(--mono); color: var(--muted); }
+  .agent { display: grid; grid-template-columns: 72px 128px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid rgba(0,207,232,.12); font-size: 14px; }
+  .agent:last-child { border-bottom: 0; }
+  .agent .st { font: 12px/1 var(--mono); display: inline-flex; gap: 7px; align-items: center; }
+  .agent .ev { font: 11.5px/1.4 var(--mono); color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>NEON<b>//</b>OPS states</h1>
+    <p class="lede">How the app tells the truth when data is old, missing or conflicting. Accurate over impressive.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel">
+      <div class="plate"><span>Sync status</span><span class="meta">Top bar, one at a time</span></div>
+      <div class="body">
+        <div class="srow"><span class="lamp ok"></span><b>Synced 4 min ago</b><span></span><small>All selected repositories answered.</small></div>
+        <div class="srow"><span class="lamp" style="border: 2px solid #00CFE8; border-right-color: transparent"></span><b>Syncing 2 of 3 repositories</b><span></span><small>Panels keep showing the current data until the sync finishes.</small></div>
+        <div class="srow"><span class="lamp fail"></span><b>Sync failed</b><button type="button">Retry</button><small>Showing last good data from 10:42. GitHub answered 502.</small></div>
+        <div class="srow"><span class="lamp wait"></span><b>Stale: data is 2 h old</b><button type="button">Refresh</button><small>Older than the 30 min limit you set.</small></div>
+        <div class="srow"><span class="lamp unknown"></span><b>Offline</b><span></span><small>Showing cached data from 09:15. It may not match GitHub.</small></div>
+        <div class="srow"><span class="lamp wait"></span><b>Rate limited until 11:20</b><span></span><small>12 of 5,000 calls left. Polling paused, nothing lost.</small></div>
+      </div>
+    </section>
+
+    <section style="display: flex; flex-direction: column; gap: 24px">
+      <div class="panel">
+        <div class="plate"><span>Attention required</span><span style="font: 500 22px/1 var(--mono); color: #FF9F43; letter-spacing: 0">05</span><span class="meta">Collapsed</span><button type="button">Expand</button></div>
+        <div class="body" style="padding: 10px 14px"><div style="display: flex; gap: 10px; align-items: center; font-size: 14px"><span class="lamp fail"></span>CI failed on feature/board-sync<span class="mono muted" style="margin-left: auto; font-size: 11.5px">and 4 more</span></div></div>
+      </div>
+      <p class="note">Collapsed keeps the plate, the count and the top item. Expanding pushes the panels below it down. Other expanded panels stay open, and a refresh changes neither.</p>
+      <div class="panel">
+        <div class="plate"><span>Attention required</span><span style="font: 500 22px/1 var(--mono); letter-spacing: 0">00</span><span class="meta">Checked 4 min ago</span></div>
+        <div class="body"><b style="font-weight: 500; font-size: 15px">Nothing needs you.</b><p class="note" style="margin: 0">No failed checks, no pull requests waiting for your approval and no open decisions in the 2 selected repositories.</p></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="plate"><span>Agents</span><span class="meta">Evidence beside every status</span></div>
+      <div class="body" style="gap: 0">
+        <div class="agent"><b>Okufre</b><span class="st"><span class="lamp ok"></span>Idle</span><span class="ev">Last story pull request 1 d ago</span></div>
+        <div class="agent"><b>Dan</b><span class="st muted"><span class="lamp unknown"></span>Unknown</span><span class="ev">No run seen in 24 h</span></div>
+        <div class="agent"><b>Jesse</b><span class="st" style="color: #A78BFA"><span class="lamp agent"></span>Active</span><span class="ev">Pushed to feature/board-sync 6 min ago</span></div>
+        <div class="agent"><b>Marie</b><span class="st" style="color: #FF9F43"><span class="lamp wait"></span>Waiting</span><span class="ev">Review on PR #11 open for 2 h</span></div>
+        <div class="agent"><b>Hyma</b><span class="st muted"><span class="lamp unknown"></span>Unknown</span><span class="ev">No QA comment since PR #12 opened</span></div>
+        <div class="agent"><b>Justin</b><span class="st" style="color: #FF9F43"><span class="lamp fail"></span>Blocked</span><span class="ev">Release gate red on PR #171</span></div>
+      </div>
+      <p class="note" style="padding: 0 14px 14px">A story in progress is not proof an agent is working. No evidence means Unknown.</p>
+    </section>
+
+    <section class="panel">
+      <div class="plate"><span>Conflicting evidence</span><span class="meta">Lifecycle engine</span></div>
+      <div class="body">
+        <div class="card"><div class="id"><span>AH-027</span><span>Review ready?</span></div><div class="ct">Release gate reads the newest commit</div><div class="ev">2 open pull requests match this story: #169 and #170. Pick one on GitHub to settle it.</div></div>
+        <div class="card"><div class="id"><span>AH-026</span><span>Done?</span></div><div class="ct">Lessons board script</div><div class="ev">PR #166 merged into main, not into release/2026-12-18. Expected the release branch.</div></div>
+        <div class="card"><div class="id"><span>DB-005</span><span>In progress?</span></div><div class="ct">Sync backoff</div><div class="ev">Branch feature/sync-backoff is gone and no pull request exists.</div></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="plate"><span>Agent Hub version</span><span class="meta">Per repository</span></div>
+      <div class="body">
+        <div class="srow"><span class="lamp ok"></span><b>agent-hub-dashboard: 1.4.0</b><span class="chip teal">Current</span><small>From AGENT-HUB.md, which names 1.4.0. Latest tag is 1.4.0.</small></div>
+        <div class="srow"><span class="lamp wait"></span><b>demo-app: 1.2.0</b><span class="chip amber">Update open</span><small>The update pull request to 1.4.0 is waiting for you.</small></div>
+        <div class="srow"><span class="lamp unknown"></span><b>agent-hub: Unknown</b><span class="chip">No manifest</span><small>No adoption file found. A different string is not proof it's behind.</small></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="plate"><span>Fixture mode</span><span class="meta">Same code path as live</span></div>
+      <div class="body">
+        <div style="display: flex; gap: 10px; align-items: center"><span class="chip violet">Fixture mode</span><span class="mono muted" style="font-size: 12px">Recorded responses: failed-ci-and-stale</span></div>
+        <p class="note">A violet chip in the top bar, always visible, so recorded data is never mistaken for live GitHub. Switching fixtures runs the same parsing, lifecycle and panels as a live sync.</p>
+      </div>
+    </section>
+  </div>
+</div>
+</body>
+</html>
