@@ -1,9 +1,10 @@
 import type { Clock } from './clock';
 import type { SqlDb } from './db/sqldb';
 import { deriveAttention, type AttentionItem } from './attention';
+import { agentStatuses, pipelineHealth, releaseMonitor, type AgentStatus, type PipelineRow, type ReleaseSummary } from './ops';
 import { STATUSES, type Status } from './lifecycle/types';
 import type { Issue, PullRequest, Repository, Story } from './model';
-import { loadEvents, loadIssues, loadPulls, loadRepositories, loadRuns, loadStories, loadSyncStates, type SyncState } from './sync/store';
+import { loadAgents, loadEvents, loadIssues, loadPulls, loadReleaseInfo, loadRepositories, loadRuns, loadStories, loadSyncStates, type SyncState } from './sync/store';
 
 export const DEFAULT_POLL_MS = 5 * 60_000;
 /** Data older than this many poll intervals counts as stale. */
@@ -47,6 +48,9 @@ export interface Dashboard {
   pulls: PullRequest[];
   issues: Issue[];
   attention: AttentionItem[];
+  pipeline: PipelineRow[];
+  releases: ReleaseSummary[];
+  agents: AgentStatus[];
   statusCounts: Record<Status | 'Unclassified', number>;
   events: Awaited<ReturnType<typeof loadEvents>>;
   /** The oldest last-good-sync among visible repos, so the header never overstates freshness. */
@@ -70,8 +74,8 @@ export async function loadDashboard(db: SqlDb, selected: string[], clock: Clock,
   const allIds = repos.map((r) => r.id);
   const { mode, ids } = resolveSelection(allIds, selected);
   // Attention is derived over every registered repo so each card's count is honest; the panel then shows the visible ones.
-  const [stories, pulls, issues, runs, states, events] = await Promise.all([
-    loadStories(db, allIds), loadPulls(db, allIds), loadIssues(db, allIds), loadRuns(db, allIds), loadSyncStates(db), loadEvents(db, ids, 40),
+  const [stories, pulls, issues, runs, states, events, releaseInfo, agentDefs] = await Promise.all([
+    loadStories(db, allIds), loadPulls(db, allIds), loadIssues(db, allIds), loadRuns(db, allIds), loadSyncStates(db), loadEvents(db, ids, 40), loadReleaseInfo(db, allIds), loadAgents(db),
   ]);
   const allAttention = deriveAttention({ stories, pulls, issues, runs });
   const stateById = new Map(states.map((s) => [s.repoId, s]));
@@ -96,6 +100,9 @@ export async function loadDashboard(db: SqlDb, selected: string[], clock: Clock,
   return {
     mode, repos: cards, visibleIds: ids, stories: vStories, pulls: pulls.filter((p) => visible.has(p.repoId)), issues: issues.filter((i) => visible.has(i.repoId)),
     attention: allAttention.filter((a) => visible.has(a.repoId)), statusCounts, events,
+    pipeline: pipelineHealth(runs.filter((r) => visible.has(r.repoId)), pulls.filter((p) => visible.has(p.repoId))),
+    releases: releaseMonitor(ids, releaseInfo, pulls),
+    agents: agentStatuses(agentDefs),
     oldestSuccessAt: vCards.some((c) => !c.lastSuccessAt) ? null : (successes[0] ?? null),
     anyFailing: vCards.some((c) => c.staleness.freshness === 'failing'),
     anyStale: vCards.some((c) => c.staleness.freshness === 'stale' || c.staleness.freshness === 'never'),

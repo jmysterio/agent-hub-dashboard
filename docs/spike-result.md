@@ -3,6 +3,8 @@
 Date: 2026-12-23. Machine: Linux cloud container (rustc 1.97.0, node 22.23.5, pnpm 10.28.0).
 **Nothing here was run on Windows.** Every Windows claim lives in [`windows-checklist.md`](windows-checklist.md), unchecked.
 
+This is the record of the Phase 0 spike, kept as it was. Later phases built the dashboard on top of it. Two things changed since: the database schema is now **version 2** (the quote below says version 1), and the System check panel is now the last, collapsed panel of the dashboard instead of the whole window. The desktop binary was launched again after the dashboard was built: it opened, created the database, synced the fixtures through the Rust SQLite commands and restored saved panel state after a restart. The credential self-test button was still not clicked in a window; only the Rust unit tests cover it.
+
 ## Verdict
 
 The stack works on Linux. The one thing Linux cannot prove is Windows Credential Manager, so that part is built, isolated behind one Rust module, tested with a mock store, and handed to a checklist.

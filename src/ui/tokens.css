@@ -16,6 +16,9 @@
 }
 
 * { box-sizing: border-box; }
+:root { color-scheme: dark; }
+select, option, input { color-scheme: dark; }
+select, option { background-color: #0a1316; color: var(--text); }
 body {
   margin: 0; background-color: var(--bg); color: var(--text); font: 14px/1.45 var(--sans);
   background-image: linear-gradient(rgba(0,207,232,.045) 1px, transparent 1px),

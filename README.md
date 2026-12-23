@@ -1,1 +1,138 @@
-# agent-hub-dashboard
+# NEON//OPS
+
+A read-only operations console for [Agent Hub](https://github.com/jmysterio/agent-hub) and the GitHub repositories that use it. It answers one question first: **what needs me right now?** Then it shows where every story stands, which pull requests are open, and whether the pipelines are healthy.
+
+It looks like an 80s science console on purpose: near-black glass, mono plates, amber for "needs you", a moonlit sea that turns to dusk when something is waiting.
+
+![Dashboard with items needing attention: amber dusk](docs/screenshots/dashboard-dusk.png)
+
+## Status, in plain words
+
+**Works today (fixture mode, tested on Linux):**
+
+- A complete dashboard running on made-up GitHub data (`demo/*` repositories). No network, no token.
+- Sync engine with ETags and conditional requests, a SQLite cache, change detection, stale and failed states that keep showing the last good data.
+- The story lifecycle engine: the exact six Agent Hub states, with a certainty level and the evidence behind every answer. 34 Gherkin scenarios.
+- Panels: Horizon, Attention required, Pull requests, Repositories, Story lifecycle (Kanban), Lifecycle spectrum, Pipeline health, Release monitor, Agent status, Activity, System check.
+- A desktop shell (Tauri 2) that stores everything in a local SQLite file. Built and launched on Linux. The browser build runs the same code on sql.js.
+
+**Not done:**
+
+- **Live GitHub.** There is no live transport and no token entry. See [Next steps](#next-steps).
+- **Windows has not been tested.** Nothing in `docs/windows-checklist.md` is ticked. The Windows Credential Manager code path compiles only on Windows and has never run.
+- Agent status always reads **Unknown**. Agents do not write events yet. See [docs/agent-events.md](docs/agent-events.md).
+- No standalone Issues panel. `needs-decision` issues appear in Attention.
+- No poll-interval setting in the UI. The default is 5 minutes.
+
+## Run it
+
+You need Node 22 or newer and pnpm 10.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev            # browser, http://localhost:1420, fixture mode
+```
+
+The browser build keeps its database in IndexedDB, so panel state and cached data survive a reload. **Fixtures** in the top bar opens the fixture controls: simulate an API failure per repository, go offline, move the clock forward, merge a pull request upstream, reset.
+
+Desktop app. Linux needs the Tauri system packages first (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `build-essential`, `libssl-dev`, `libxdo-dev`). Windows needs Rust with the MSVC toolchain, Build Tools for Visual Studio and WebView2.
+
+```bash
+pnpm tauri dev
+```
+
+```bash
+pnpm tauri build --debug --no-bundle
+```
+
+The second command leaves the binary at `src-tauri/target/debug/neon-ops`.
+
+## Tests
+
+```bash
+pnpm typecheck
+pnpm test
+pnpm test:features
+cd src-tauri && cargo test --lib
+```
+
+- `pnpm test`: 110 tests in 8 files. Sync, parsers, attention rules, ops panels, the dashboard view model, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove).
+- `pnpm test:features`: 34 Gherkin scenarios, 290 steps. These are the lifecycle rules.
+- `cargo test --lib`: 10 tests for the credential module (mock store) and SQLite.
+
+Last run on Linux: all pass.
+
+## How it is put together
+
+```
+GitHub (or the fixture)  ->  TypeScript core  ->  SQLite  ->  React
+```
+
+- `src/core/` has no React and no Tauri. GitHub client, parsers, **lifecycle engine**, sync, attention rules, dashboard view model. React never calls GitHub and never decides a story's status.
+- `src/core/lifecycle/` is the one function that places a story. Its rules are in [docs/lifecycle.md](docs/lifecycle.md), including where it differs from the product spec and why. A story it cannot place gets no status and lands in the Unclassified tray with the missing evidence listed.
+- `src/core/db/` is a small `SqlDb` interface with two engines: sql.js (tests, browser) and Tauri commands over bundled `rusqlite` (desktop). Migrations are append-only.
+- `src-tauri/` owns only two things: the SQLite file and the credential store. `credentials.rs` reports `token_present` and never returns a secret.
+- `src/fixtures/demo-world.ts` is the made-up GitHub. Everything in it is invented.
+- `src/ui/` is React. `src/ui/waterScene.ts` is the Horizon (plain WebGL). It runs at 30 fps at most, pauses when hidden, draws one still frame under reduced motion, and falls back to a plain dark panel without WebGL.
+
+Decisions worth knowing:
+
+- **Agent Hub's files win over the product spec** where they disagree about lifecycle states. There are exactly six states and no "In review".
+- **No `tauri-plugin-sql`.** It was alpha and pulled in a large dependency. Two small commands over `rusqlite` do the same job.
+- **Links open `https://github.com/*` only**, through a plugin scoped to that host. The window has no filesystem, shell or HTTP permission.
+- **No GitHub Actions workflows** are committed. Suggested CI is listed below.
+
+## Pinned versions
+
+Everything is pinned exactly in `package.json`, `pnpm-lock.yaml`, `Cargo.toml` and `Cargo.lock`.
+
+| JavaScript | | Rust | |
+|---|---|---|---|
+| react, react-dom | 19.3.1 | tauri | 2.13.1 |
+| typescript | 7.1.2 | tauri-build | 2.8.1 |
+| vite | 8.4.5 | tauri-plugin-opener | 2.7.3 |
+| vitest | 5.1.2 | rusqlite (bundled SQLite 3.55.0) | 0.44 |
+| sql.js | 1.17.0 | keyring-core | 1.1.0 |
+| @tauri-apps/api | 2.13.0 | windows-native-keyring-store (Windows only) | 1.1.0 |
+| @tauri-apps/cli | 2.13.1 | | |
+| @tauri-apps/plugin-opener | 2.7.3 | | |
+| @cucumber/cucumber | 13.3.0 | | |
+| playwright | 1.63.0 | | |
+| jsdom | 31.3.0 | | |
+| @testing-library/react, dom, user-event | 16.3.3, 10.4.2, 14.6.15 | | |
+
+Fonts (IBM Plex Mono and Sans) ship inside the app. Nothing is fetched at run time.
+
+## More screenshots
+
+| | |
+|---|---|
+| ![Calm night: nothing needs you](docs/screenshots/dashboard-calm.png) | ![A repository failing to sync: last good data stays, labelled stale](docs/screenshots/stale-and-failed-sync.png) |
+| Calm moonlit night when nothing needs you. | A sync fails: the bar says so, the data stays on screen. |
+
+- [Story card opened to show its evidence](docs/screenshots/kanban-evidence.png)
+- [Whole page](docs/screenshots/dashboard-full.jpg) and [an 820 px wide window](docs/screenshots/narrow-820.jpg)
+- [Horizon at dusk](docs/screenshots/horizon-dusk.png) and [Horizon at night](docs/screenshots/horizon-calm.png)
+
+These are screenshots of our own interface running on fixture data, taken in Chromium.
+
+## Next steps
+
+In order:
+
+1. **Live GitHub transport.** Add a Rust command, `github_get`, that attaches the token from the credential store and refuses any host but `api.github.com`. The TypeScript `GitHubTransport` interface already has the shape. Keep the token out of the webview.
+2. **Token entry.** A small panel that writes a fine-grained, read-only token to Windows Credential Manager and never reads it back to the UI. Suggested scopes, all read-only, on the chosen repositories: Contents, Pull requests, Issues, Actions, Metadata.
+3. **Run `docs/windows-checklist.md`** on a Windows machine and tick it honestly.
+4. **Agent events.** Agent Hub adopts the comment marker in [docs/agent-events.md](docs/agent-events.md), then the app parses it and the Agent status panel stops saying Unknown.
+5. **A poll-interval setting, an Issues panel, and a release-gate view** once Agent Hub documents the gate comment format. It is not documented today, so gate failures only show as failed checks.
+6. **CI.** Suggested workflow, not committed: on pull requests and pushes to `main`, run `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test`, `pnpm test:features`, and `cargo test --lib` in `src-tauri`. Add a Windows runner that also runs `pnpm tauri build --debug --no-bundle`.
+7. An NSIS installer build and signing.
+
+## Docs
+
+- [docs/spec.md](docs/spec.md): the product spec this was built from.
+- [docs/lifecycle.md](docs/lifecycle.md): story lifecycle rules and decisions.
+- [docs/agent-events.md](docs/agent-events.md): proposed agent event schema.
+- [docs/spike-result.md](docs/spike-result.md): what the Phase 0 technology spike proved and did not.
+- [docs/windows-checklist.md](docs/windows-checklist.md): exact steps to verify on Windows. All unchecked.
+- [docs/design/references/](docs/design/references/): the visual system, concept, states and Horizon sheets.

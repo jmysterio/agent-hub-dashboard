@@ -86,7 +86,7 @@ export function KanbanPanel({ dash, filters, onFilters, expanded, onToggle }: { 
   };
 
   return (
-    <Panel id="kanban" title="Story lifecycle" className="kanban wide" expanded={expanded} onToggle={onToggle} meta={`${stories.length}${filtered ? ` of ${dash.stories.length}` : ''} stories in ${dash.visibleIds.length} ${repoWord}`}>
+    <Panel id="kanban" title="Story lifecycle" className="kanban wide" expanded={expanded} onToggle={onToggle} meta={`${stories.length}${filtered ? ` of ${dash.stories.length}` : ''} ${(filtered ? dash.stories.length : stories.length) === 1 ? 'story' : 'stories'} in ${dash.visibleIds.length} ${repoWord}`}>
       <div className="filters">
         <Select label="Repository" value={filters.repo} options={[['all', 'all'], ...dash.visibleIds.map((id): [string, string] => [id, repoName(id)])]} onChange={(v) => onFilters({ ...filters, repo: v })} />
         <Select label="Agent" value={filters.agent} options={[['all', 'all'], ...AGENTS.map((a): [string, string] => [a, a])]} onChange={(v) => onFilters({ ...filters, agent: v })} />

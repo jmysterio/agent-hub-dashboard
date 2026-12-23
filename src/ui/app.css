@@ -106,7 +106,7 @@ button.danger { color: var(--amber); border-color: rgba(255, 159, 67, .55); }
 /* Kanban */
 .filters { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); align-items: center; flex-wrap: wrap; }
 .sel { display: inline-flex; gap: 6px; align-items: center; font: 11.5px/1 var(--mono); color: var(--muted); }
-.sel select { font: 11.5px var(--mono); color: var(--text); background: rgba(5, 8, 9, .8); border: 1px solid var(--line); padding: 5px 6px; }
+.sel select { font: 11.5px var(--mono); color: var(--text); background-color: #0a1316; border: 1px solid var(--line); padding: 5px 6px; }
 .filters .search { margin-left: auto; width: 220px; max-width: 100%; font: 12px/1 var(--mono); color: var(--text); border: 1px solid var(--line); padding: 7px 9px; background: rgba(5, 8, 9, .6); }
 .cols { display: grid; min-height: 0; }
 .col { border-right: 1px solid rgba(0, 207, 232, .12); padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
@@ -152,6 +152,21 @@ p.more { margin: 0; }
 .spectrum-svg .val.amber { fill: var(--amber); }
 .spectrum-svg .lab { font-size: 11.5px; fill: var(--muted); }
 .spectrum-svg .rowname { font-size: 11.5px; fill: var(--muted); }
+
+/* Pipeline, releases, agents */
+.pipeline, .releases, .agents { grid-column: span 3; }
+@media (max-width: 1100px) { .pipeline, .releases, .agents { grid-column: 1 / -1; } }
+.plain { list-style: none; margin: 0; padding: 0; }
+.plain > li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-bottom: 1px solid rgba(0, 207, 232, .12); font-size: 13px; }
+.plain > li:last-child { border-bottom: 0; }
+.plain > li.stack { flex-direction: column; gap: 4px; }
+.plain .lamp { margin-top: 5px; }
+.plain .grow { flex: 1; min-width: 0; }
+.plain .row { display: flex; justify-content: space-between; gap: 8px; width: 100%; align-items: baseline; }
+.plain .strong { font-weight: 500; }
+.plain .sub { display: flex; gap: 4px 10px; align-items: center; flex-wrap: wrap; font: 11px/1.5 var(--mono); color: var(--muted); }
+.plain .when { font: 11px var(--mono); color: var(--muted); flex: none; }
+.note { margin: 0; padding: 10px 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 
 /* Activity */
 .feed { list-style: none; margin: 0; padding: 0; }

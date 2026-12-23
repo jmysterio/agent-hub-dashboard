@@ -18,7 +18,7 @@ export interface UiState {
 
 export const DEFAULT_UI: UiState = {
   selected: [],
-  expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, events: false, system: false },
+  expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, pipeline: true, releases: true, agents: true, events: false, system: false },
   filters: NO_FILTERS,
   pollSeconds: DEFAULT_POLL_MS / 1000,
 };

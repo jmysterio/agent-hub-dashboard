@@ -46,9 +46,10 @@ pnpm tauri build --debug --no-bundle
 ```
 
 - [ ] The build finishes with "Built application at: ...\neon-ops.exe".
-- [ ] A window titled `NEON//OPS` opens, about 1440 by 900, dark, with the System check panel.
+- [ ] A window titled `NEON//OPS` opens, about 1440 by 900, dark, showing the dashboard in **Fixture mode** (the violet "Fixture mode" chip in the top bar). Within a few seconds the top bar says "Synced just now".
+- [ ] Scroll to the bottom and press **Expand** on the **System check** panel. It is collapsed by default but must always stay reachable.
 - [ ] In System check, "Desktop shell" shows a filled lamp: "Running inside a Tauri window."
-- [ ] "SQLite create and read" shows a filled lamp and "Schema version 1. Wrote and read one row."
+- [ ] "SQLite create and read" shows a filled lamp and "Schema version 2. Wrote and read one row."
 - [ ] The database file exists: `%APPDATA%\dev.neonops.console\neon-ops.db`.
 - [ ] "Credential store" says **Windows Credential Manager** and does not say "in-memory". If it says in-memory, the Windows code path did not compile in. Stop and report.
 
@@ -76,8 +77,12 @@ The target name `github-token.neon-ops` is what `windows-native-keyring-store` b
 ## 5. Look and feel on WebView2
 
 - [ ] Fonts render as IBM Plex Mono and IBM Plex Sans (they ship inside the app, nothing is fetched).
-- [ ] Panels expand and collapse. State survives a restart once Phase 2 persistence is in (see README).
-- [ ] The Horizon panel draws water, moves, and switches calm and attention moods in both states. If WebGL is unavailable, it shows a plain dark panel and the rest still works.
+- [ ] Panels expand and collapse, and several can stay open at once.
+- [ ] Collapse **Attention required**, tick two repositories in **Repositories**, close the app, start it again. The same panels are collapsed and the same two repositories are ticked, and data shows immediately, before any refresh. (This proves the real database file keeps UI state and cached data.)
+- [ ] Press **Fixtures**, switch on "orbit-watch" under "Simulate GitHub API failure", press **Refresh**. The top bar says "Sync failed for 1 repository. Showing last good data" and the data stays on screen. Switch it off and refresh to recover.
+- [ ] Click **Open on GitHub** on any Attention item. Your default browser opens the matching `github.com` page. (The desktop app may open only `https://github.com/*`.)
+- [ ] Remove a repository (**Remove**, then **Confirm remove**), close and restart the app. It stays removed. Add it back from "Available in the fixtures".
+- [ ] The Horizon panel draws a moonlit sea with a starburst and it moves slowly. With items needing attention (the default fixtures) it is amber dusk. Tick only `clean-slate` in Repositories and it eases to a calm blue-grey night with "All clear". If WebGL is unavailable, it shows a plain dark panel and the rest still works.
 - [ ] Text is readable at 100 percent and 150 percent Windows display scaling.
 - [ ] With "Animation effects" off in Windows settings, the Horizon shows a still frame.
 
@@ -92,4 +97,4 @@ pnpm tauri build
 
 ## Report back
 
-Paste the output of sections 2 to 4, plus anything that did not match, into a new issue on `jmysterio/agent-hub-dashboard`.
+Paste the output of sections 2 to 4, your answers for section 5, plus anything that did not match, into a new issue on `jmysterio/agent-hub-dashboard`.

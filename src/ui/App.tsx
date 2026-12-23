@@ -9,6 +9,7 @@ import { EventsPanel } from './EventsPanel';
 import { FixtureDrawer } from './FixtureDrawer';
 import { HorizonPanel } from './Horizon';
 import { KanbanPanel } from './KanbanPanel';
+import { AgentsPanel, PipelinePanel, ReleasePanel } from './OpsPanels';
 import { Panel } from './Panel';
 import { PullsPanel } from './PullsPanel';
 import { ReposPanel } from './ReposPanel';
@@ -166,6 +167,9 @@ export function App({ open = openAppDatabase }: { open?: () => Promise<SqlDb> })
           <PullsPanel dash={dash} expanded={!!ui.expanded.prs} onToggle={() => toggle('prs')} now={now} />
           <KanbanPanel dash={dash} filters={ui.filters} onFilters={(filters) => change({ ...ui, filters })} expanded={!!ui.expanded.kanban} onToggle={() => toggle('kanban')} />
           <SpectrumPanel dash={dash} expanded={!!ui.expanded.spectrum} onToggle={() => toggle('spectrum')} />
+          <PipelinePanel dash={dash} expanded={!!ui.expanded.pipeline} onToggle={() => toggle('pipeline')} now={now} />
+          <ReleasePanel dash={dash} expanded={!!ui.expanded.releases} onToggle={() => toggle('releases')} />
+          <AgentsPanel dash={dash} expanded={!!ui.expanded.agents} onToggle={() => toggle('agents')} />
           <EventsPanel dash={dash} expanded={!!ui.expanded.events} onToggle={() => toggle('events')} now={now} />
           <Panel id="system" title="System check" className="wide" expanded={!!ui.expanded.system} onToggle={() => toggle('system')} meta="SQLite, credential store, fixtures">
             <SystemCheck />

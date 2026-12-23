@@ -42,7 +42,7 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     expect(screen.getByText('Fixture mode')).toBeTruthy();
     expect(screen.getByText(/Synced (just now|\d+ min ago)/)).toBeTruthy();
     expect(screen.getByText(/API [\d,]+ left/)).toBeTruthy();
-    for (const name of ['Horizon', 'Repositories', 'Attention required', 'Pull requests', 'Story lifecycle', 'Lifecycle spectrum', 'Activity', 'System check']) expect(region(name)).toBeTruthy();
+    for (const name of ['Horizon', 'Repositories', 'Attention required', 'Pull requests', 'Story lifecycle', 'Lifecycle spectrum', 'Pipeline health', 'Release monitor', 'Agent status', 'Activity', 'System check']) expect(region(name)).toBeTruthy();
     const n = Number(countText());
     expect(n).toBeGreaterThan(5);
     expect(within(region('Horizon')).getByText(`${n} items need you`)).toBeTruthy();
@@ -239,6 +239,21 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     const { open } = await fresh();
     await boot(open);
     expect(screen.getByTitle(/Fixture clock/).textContent).toMatch(/^\d\d:\d\d UTC$/);
+  });
+
+  it('shows pipeline health, the release waiting to ship, and agent status as Unknown with the reason', async () => {
+    const { open } = await fresh();
+    await boot(open);
+    const pipeline = within(region('Pipeline health')).getAllByRole('listitem');
+    expect(pipeline[0]!.textContent).toContain('Rulebook check'); // failures first
+    expect(within(region('Pipeline health')).getByText(/failing/, { selector: '.amber-text' })).toBeTruthy();
+    const releases = region('Release monitor');
+    expect(within(releases).getByText('#26')).toBeTruthy();
+    expect(within(releases).getByText('draft')).toBeTruthy();
+    expect(within(releases).getByText('latest tag v2026.12.19')).toBeTruthy();
+    const agents = region('Agent status');
+    expect(within(agents).getAllByText('Status: Unknown')).toHaveLength(6);
+    expect(within(agents).getByText(/No agent events yet/)).toBeTruthy();
   });
 
   it('gives every lamp a text label, so nothing is colour only', async () => {
