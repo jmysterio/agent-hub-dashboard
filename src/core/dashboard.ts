@@ -134,3 +134,8 @@ export function filterStories(stories: Story[], f: StoryFilters): Story[] {
     return true;
   });
 }
+
+/** Visible repositories that have never had a successful sync. Until a repository has, nothing can honestly be said about it, not even "all clear". */
+export function unsyncedCount(dash: Pick<Dashboard, 'repos' | 'visibleIds'>): number {
+  return dash.repos.filter((r) => dash.visibleIds.includes(r.id) && !r.lastSuccessAt).length;
+}

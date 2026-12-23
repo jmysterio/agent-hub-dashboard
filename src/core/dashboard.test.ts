@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { deriveAttention } from './attention';
 import { fixedClock } from './clock';
-import { DEFAULT_POLL_MS, filterStories, loadDashboard, NO_FILTERS, resolveSelection, staleness, type Dashboard } from './dashboard';
+import { DEFAULT_POLL_MS, filterStories, loadDashboard, NO_FILTERS, resolveSelection, staleness, unsyncedCount, type Dashboard } from './dashboard';
 import { migrate } from './db/migrations';
 import type { SqlDb } from './db/sqldb';
 import { openSqlJs } from './db/sqljs';
@@ -193,5 +193,15 @@ describe('stale data and failure state', () => {
     expect(d.repos[0]!.sync!.lastError).toContain('GitHub had a problem');
     expect(d.stories.length).toBeGreaterThan(5);
     expect(d.attention.length).toBeGreaterThan(3);
+  });
+});
+
+describe('repositories with no successful sync yet', () => {
+  const repo = (id: string, lastSuccessAt: string | null) => ({ id, lastSuccessAt }) as never;
+  it('counts the visible ones, whether their first sync is still running or failed', () => {
+    const dash = { repos: [repo('a/new', null), repo('a/old', '2026-12-23T10:00:00Z'), repo('a/hidden', null)], visibleIds: ['a/new', 'a/old'] };
+    expect(unsyncedCount(dash)).toBe(1);
+    expect(unsyncedCount({ ...dash, visibleIds: ['a/old'] })).toBe(0);
+    expect(unsyncedCount({ repos: [], visibleIds: [] })).toBe(0);
   });
 });

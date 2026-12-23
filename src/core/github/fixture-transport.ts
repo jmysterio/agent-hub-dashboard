@@ -207,6 +207,13 @@ export class FixtureTransport implements GitHubTransport {
       const runs = (p?.checks ?? []).map((c) => ({ name: c.name, status: c.status ?? 'completed', conclusion: c.conclusion ?? null }));
       return { total_count: runs.length, check_runs: runs };
     }
+    if (rest === '/commits') {
+      // History reachable from `sha`: its own tip, plus the tip of every branch with nothing ahead of it (already merged).
+      const ref = params.get('sha') ?? repo.defaultBranch;
+      if (ref !== repo.defaultBranch && !repo.branches.some((b) => b.name === ref)) return 'missing';
+      const mergedNames = repo.branches.filter((b) => (b.ahead ?? (b.changed?.length ? 1 : 0)) === 0).map((b) => b.name).filter((n) => n !== ref);
+      return this.page([ref, ...mergedNames].map((name) => ({ sha: fakeSha(`${repo.fullName}/${name}`) })), params);
+    }
     if ((m = /^\/compare\/(.+)\.\.\.(.+)$/.exec(rest))) {
       const head = decodeURIComponent(m[2]!);
       const branch = repo.branches.find((b) => b.name === head);

@@ -5,7 +5,7 @@ import { loadDashboard, NO_FILTERS, DEFAULT_POLL_MS, type Dashboard, type StoryF
 import { FixtureTransport } from '../core/github/fixture-transport';
 import type { GitHubTransport } from '../core/github/transport';
 import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
-import { SyncService, type SyncOutcome } from '../core/sync/service';
+import { SyncService, type SyncOutcome, type SyncProgress } from '../core/sync/service';
 import { loadRepositories, parseRepoName, registerRepository, removeRepository } from '../core/sync/store';
 
 export interface UiState {
@@ -54,6 +54,8 @@ export interface Runtime {
    * remembers each mode's repository list, and resets the selection. The caller then builds a new runtime.
    */
   switchMode(next: 'fixture' | 'live'): Promise<void>;
+  /** Follow a running sync. Returns a function that stops following. */
+  onProgress(listener: (progress: SyncProgress | null) => void): () => void;
   loadUi(): Promise<UiState>;
   saveUi(state: UiState): Promise<void>;
   dashboard(selected: string[], pollSeconds: number): Promise<Dashboard>;
@@ -121,6 +123,8 @@ export async function createRuntime({ db, liveTransport, clock: given, realNow }
   const fixtureTransport = mode === 'fixture' ? new FixtureTransport(demoWorld(), clock) : null;
   const transport: GitHubTransport = mode === 'live' ? liveTransport! : fixtureTransport!;
   const service = new SyncService({ db, transport, clock });
+  const followers = new Set<(progress: SyncProgress | null) => void>();
+  service.onProgress = (progress) => followers.forEach((f) => f(progress));
 
   // First run in a mode: restore the list this mode had, or (fixture only) register the demo repositories.
   // After that the registry is the user's.
@@ -160,6 +164,10 @@ export async function createRuntime({ db, liveTransport, clock: given, realNow }
         Object.assign(pr, { state: 'closed', merged: true, closed: at, updated: at });
         return true;
       },
+    },
+    onProgress(listener) {
+      followers.add(listener);
+      return () => void followers.delete(listener);
     },
     async loadUi() {
       const raw = await meta(db, 'ui-state');

@@ -1,8 +1,11 @@
 import type { Dashboard } from '../core/dashboard';
+import type { SyncProgress } from '../core/sync/service';
 import { ageLabel, clockTime } from './format';
 import { Lamp, type LampKind } from './Lamp';
 
-export function syncSummary(dash: Dashboard, syncing: boolean, now: Date): { lamp: LampKind; text: string } {
+/** `detail` is the changing part (a request count). It is shown but kept out of the announced text, so a long sync does not read out every request. */
+export function syncSummary(dash: Dashboard, syncing: boolean, now: Date, progress: SyncProgress | null = null): { lamp: LampKind; text: string; detail?: string } {
+  if (syncing && progress) return { lamp: 'wait', text: `Syncing ${progress.repo}…`, detail: `${progress.requests.toLocaleString('en-US')} ${progress.requests === 1 ? 'request' : 'requests'}` };
   if (syncing) return { lamp: 'wait', text: 'Syncing…' };
   const failing = dash.repos.filter((r) => dash.visibleIds.includes(r.id) && r.staleness.freshness === 'failing').length;
   const since = dash.oldestSuccessAt ? ageLabel(dash.oldestSuccessAt, now) : null;
@@ -23,6 +26,8 @@ interface Props {
   syncing: boolean;
   now: Date;
   fixtureMode: boolean;
+  /** Live syncs only: how far the running sync has got. */
+  progress: SyncProgress | null;
   onConnection: () => void;
   fixturesOpen: boolean;
   onFixtures: () => void;
@@ -30,8 +35,8 @@ interface Props {
   onAll: () => void;
 }
 
-export function SyncBar({ dash, syncing, now, fixtureMode, onConnection, fixturesOpen, onFixtures, onRefresh, onAll }: Props) {
-  const sum = syncSummary(dash, syncing, now);
+export function SyncBar({ dash, syncing, now, fixtureMode, progress, onConnection, fixturesOpen, onFixtures, onRefresh, onAll }: Props) {
+  const sum = syncSummary(dash, syncing, now, fixtureMode ? null : progress);
   const rate = rateLimitText(dash.rateLimit);
   return (
     <header className="top">
@@ -48,6 +53,7 @@ export function SyncBar({ dash, syncing, now, fixtureMode, onConnection, fixture
         <time className="clock" dateTime={dash.generatedAt} title={fixtureMode ? 'Fixture clock. It starts on the demo date and runs in real time.' : 'Time now'}>{clockTime(dash.generatedAt)}</time>
         <Lamp kind={sum.lamp} label={sum.text} />
         <span className="sync-text">{sum.text}</span>
+        {sum.detail && <span className="sync-detail" aria-hidden="true">{sum.detail}</span>}
         {rate && <span className="rate">{rate}</span>}
         {fixtureMode && (
           <button type="button" className="ghost" aria-expanded={fixturesOpen} onClick={onFixtures}>Fixtures</button>

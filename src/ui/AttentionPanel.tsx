@@ -1,5 +1,5 @@
 import type { AttentionItem, AttentionKind } from '../core/attention';
-import type { Dashboard } from '../core/dashboard';
+import { unsyncedCount, type Dashboard } from '../core/dashboard';
 import { ageFraction, ageLabel, pad2, repoName } from './format';
 import { ExtLink } from './links';
 import { Lamp, type LampKind } from './Lamp';
@@ -21,6 +21,7 @@ const LAMP_WORD: Record<LampKind, string> = { ok: 'Passing', wait: 'Waiting on y
 
 export function AttentionPanel({ dash, expanded, onToggle, now }: { dash: Dashboard; expanded: boolean; onToggle: () => void; now: Date }) {
   const items = dash.attention;
+  const unsynced = unsyncedCount(dash);
   const oldest = items.map((i) => i.lastActivity).filter((x): x is string => !!x).sort()[0];
   return (
     <Panel
@@ -34,7 +35,7 @@ export function AttentionPanel({ dash, expanded, onToggle, now }: { dash: Dashbo
     >
       {items.length === 0 ? (
         <p className="empty">
-          {dash.repos.length === 0 ? 'No repositories are being watched yet. Add one under Repositories, and anything that needs you will land here.' : 'Nothing needs you right now. When a pull request, issue or run needs a human, it lands here.'}
+          {dash.repos.length === 0 ? 'No repositories are being watched yet. Add one under Repositories, and anything that needs you will land here.' : unsynced > 0 ? `Nothing is known yet: ${unsynced} ${unsynced === 1 ? 'repository has' : 'repositories have'} not finished a first sync. What needs you will land here once it has.` : 'Nothing needs you right now. When a pull request, issue or run needs a human, it lands here.'}
         </p>
       ) : (
         <ol className="items scroll" aria-label="Items that need you">

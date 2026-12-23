@@ -10,7 +10,9 @@ import { fixedClock } from '../core/clock';
 import { FixtureTransport } from '../core/github/fixture-transport';
 import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
 import type { ConnectionReport, Desktop } from '../app/platform';
+import type { Dashboard } from '../core/dashboard';
 import { App } from './App';
+import { SyncBar } from './SyncBar';
 import { fitName, smoothPath } from './SpectrumPanel';
 
 const wasm = readFileSync(resolve(process.cwd(), 'node_modules/sql.js/dist/sql-wasm.wasm'));
@@ -286,8 +288,11 @@ describe('NEON//OPS dashboard in fixture mode', () => {
 
 
 /** A stand-in for the desktop bridge: a token store in memory and the made-up GitHub as the "live" transport. */
-function fakeDesktop(options: { secure?: boolean; classicWrite?: boolean } = {}) {
+function fakeDesktop(options: { secure?: boolean; classicWrite?: boolean; /** Hold the Nth live request until release() is called, to look at a sync while it is still running. */ holdAt?: number } = {}) {
   let token: string | null = null;
+  let calls = 0;
+  let release: () => void = () => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
   const world = new FixtureTransport(demoWorld(), fixedClock(DEMO_NOW));
   const sent: string[] = [];
   const status = () => ({ store: options.secure === false ? 'in-memory (not secure, development only)' : 'Windows Credential Manager', secure: options.secure !== false, token_present: token !== null });
@@ -311,9 +316,15 @@ function fakeDesktop(options: { secure?: boolean; classicWrite?: boolean } = {})
         return { ...base, ok: true, status: 200, login: 'tester', expires: '2027-03-01 00:00:00 UTC', rate_remaining: 4990, can_write: !!options.classicWrite, classic_scopes: options.classicWrite ? ['repo'] : null, message: 'Connected as tester.' };
       },
     },
-    transport: { mode: 'live', get: (path, o) => world.get(path, o) },
+    transport: {
+      mode: 'live',
+      get: async (path, o) => {
+        if (options.holdAt && ++calls === options.holdAt) await gate;
+        return world.get(path, o);
+      },
+    },
   };
-  return { desktop, sent, token: () => token };
+  return { desktop, sent, token: () => token, release: () => release() };
 }
 
 async function bootWith(open: () => Promise<SqlDb>, desktop: Desktop | null) {
@@ -435,6 +446,52 @@ describe('Connection and live data', () => {
     expect(Number(url.searchParams.get('expires_in'))).toBeGreaterThan(0); // a token that expires
     expect(url.searchParams.get('name')!.length).toBeLessThanOrEqual(40); // GitHub's limit
     expect(panel.textContent).not.toMatch(/\bChecks\b.*Read-only|Read-only.*\bChecks\b/);
+  });
+
+  it('shows how many requests a live sync has made while it runs, and nothing once it ends', async () => {
+    const { open } = await fresh();
+    const { desktop, release } = fakeDesktop({ holdAt: 8 });
+    const user = await bootWith(open, desktop);
+    const panel = await openConnection(user);
+    await user.type(within(panel).getByLabelText('GitHub token'), GOOD);
+    await user.click(within(panel).getByRole('button', { name: 'Save and test' }));
+    await within(panel).findByText('Connected as tester.');
+    await user.click(within(panel).getByRole('button', { name: 'Use live data' }));
+    await user.click(within(panel).getByRole('button', { name: 'Switch to live data' }));
+    await screen.findByRole('button', { name: /Live data. Open connection settings/ }, { timeout: 15_000 });
+
+    await user.type(within(region('Repositories')).getByLabelText(/Add a repository/), 'demo/weather-loom');
+    await user.click(within(region('Repositories')).getByRole('button', { name: 'Add' }));
+    const header = document.querySelector('header.top') as HTMLElement;
+    await within(header).findByText('Syncing weather-loom…', {}, { timeout: 10_000 });
+    const detail = header.querySelector('.sync-detail') as HTMLElement;
+    expect(detail.textContent).toMatch(/^\d+ requests?$/);
+    expect(detail.getAttribute('aria-hidden')).toBe('true'); // the status region announces "Syncing weather-loom…", not every count
+    expect(within(header).getByRole('status').textContent).toContain('Syncing weather-loom…');
+    // Until the first sync lands, nothing may claim "all clear": the app knows nothing yet.
+    expect(within(region('Attention required')).getByText(/Nothing is known yet: 1 repository has not finished a first sync/)).toBeTruthy();
+    expect(within(region('Horizon')).getByText('Waiting for the first sync')).toBeTruthy();
+    expect(within(region('Horizon')).queryByText('All clear')).toBeNull();
+    expect(region('Horizon').querySelector('[role="img"]')!.getAttribute('aria-label')).toMatch(/waiting for the first sync/);
+
+    release();
+    await waitFor(() => expect(within(header).getByText(/Synced (just now|\d+ min ago)/)).toBeTruthy(), { timeout: 15_000 });
+    expect(header.querySelector('.sync-detail')).toBeNull();
+  }, 40_000);
+
+  it('shows the request count only for live data: in fixture mode a sync is instant and a count would only flicker', () => {
+    const dash = { mode: 'all', generatedAt: '2026-12-23T14:00:00.000Z', rateLimit: null, repos: [], visibleIds: [], oldestSuccessAt: null, anyStale: false } as unknown as Dashboard;
+    const progress = { repo: 'agent-hub', requests: 87 };
+    const bar = (fixtureMode: boolean) => (
+      <SyncBar dash={dash} syncing now={new Date(dash.generatedAt)} fixtureMode={fixtureMode} progress={progress} onConnection={() => {}} fixturesOpen={false} onFixtures={() => {}} onRefresh={() => {}} onAll={() => {}} />
+    );
+    const live = render(bar(false));
+    expect(live.container.querySelector('.sync-detail')!.textContent).toBe('87 requests');
+    expect(within(live.container as HTMLElement).getByText('Syncing agent-hub…')).toBeTruthy();
+    live.unmount();
+    const fixture = render(bar(true));
+    expect(fixture.container.querySelector('.sync-detail')).toBeNull();
+    expect(within(fixture.container as HTMLElement).getByText('Syncing…')).toBeTruthy(); // the plain label, as before
   });
 
   it('removes the token on request and says what that means in live mode', async () => {

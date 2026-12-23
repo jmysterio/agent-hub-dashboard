@@ -61,21 +61,31 @@ Tests: `src/core/sync/permissions.test.ts`. I broke the fallback and the ask-onc
 
 ## What it costs
 
-Measured with the real engine against two public repositories (`jmysterio/agent-hub`, 60 stories, and a small repository):
+Measured with the real engine against two real repositories (`jmysterio/agent-hub`, 60 stories and 143 branches, and a small repository):
 
 | | Requests | Notes |
 |---|---|---|
-| First sync of the hub | 277 | One request per story file. The first sync counts against GitHub's 5,000 an hour |
-| First sync of a small repository | 10 | |
-| The same syncs again | 277 and 10, **all answered "not modified"** | GitHub does not count these against the hourly limit |
+| First sync of the hub | **156** (it was 276) | Counts against GitHub's 5,000 an hour. About a minute in the sandbox I measured in; yours will differ |
+| First sync of a small repository | 10 | Unchanged |
+| The same syncs again, nothing new on GitHub | 156 and 10, **all answered "not modified"** | GitHub does not count these against the hourly limit |
 
-So the first sync of a big repository is slow and a poll after that is fast and free. Syncs run in the background one repository at a time, and the app stops asking when fewer than five calls are left until the limit resets (the top bar says when).
+Where the hub's 156 go: 71 file reads (61 story files and the rest), 43 pull request file lists, 12 pages of the base branch's commit history, 10 branch compares, and 20 smaller ones.
+
+**What I got wrong, and what the fix is.** I had assumed the first sync was dominated by one request per story file. Measuring showed half of it was branch compares: the hub has 143 branches and the app compared every one. 133 of those 142 compares came back empty, because the branch was already merged. Now the app reads the recent commit history of the branch it compares against (100 commits a request, at most 10 requests, stopping after two empty pages in a row). A branch whose tip is found there is provably already merged, so its compare would only say "0 ahead, no files", and it is skipped. A branch not found there is compared exactly as before, so the proof only ever skips, never guesses. This is also cheaper later: a compare against a moving branch changes whenever that branch moves, so the old approach re-fetched all of them after any new commit, where this one re-reads a dozen history pages.
+
+**Proof it changed nothing.** Real hub, three runs: old code, new code, old code again. Every table (repositories, stories, pull requests, issues, branches including each branch's ahead count and changed files, workflow runs, releases, agents, sync state) is identical across all three once the columns that only record when a run happened are removed (`registered_at`, `parsed_at` and the rate-limit counter). Running the old code twice and getting the same answer is what shows GitHub did not change between runs. The small repository was identical too. `src/core/sync/branches.test.ts` checks the same equality on the fixtures, plus the limits (page cap, patience, a refusal) and that nothing outside what was proved is skipped. I broke each rule on purpose and the tests failed each time.
+
+**The cache.** Each history page is 375 KB, and storing them whole would have grown the local cache by 3 MB. Only the commit ids are kept (52 KB for all twelve pages), so the cache is smaller than before (about 0.3 MB for compares and history, against 1.5 MB for compares).
+
+**What is still expensive, and what would cut it.** The 61 story files are needed (every story's title and fields come from its file). The 43 pull request file lists decide whether a merged pull request did build work; skipping them needs the classifier to say which ones cannot change an answer, and I have not done that. Requests also run one at a time. Running a few at once would cut the minute without changing the count, at the price of more care about the rate limit.
+
+**While it runs.** The top bar shows "Syncing agent-hub… 59 requests" (a count, because the total is not known in advance; the number is kept out of what a screen reader announces). Until a repository has had its first successful sync, the Attention panel and the Horizon say "waiting for the first sync" instead of "nothing needs you" and "all clear", which the app cannot know yet. A repository just added now appears at once as "Not synced yet" instead of after its sync ends. [Screenshot from the real desktop app](screenshots/desktop-sync-progress.png).
 
 ## What has been checked
 
 On Linux, in this repository's tests and by hand:
 
-- 30 Rust tests (17 for the GitHub client and token rules, with a local server standing in for GitHub), 140 TypeScript tests, 34 Gherkin scenarios. Each guarantee above was broken on purpose once to confirm a test notices.
+- 30 Rust tests (17 for the GitHub client and token rules, with a local server standing in for GitHub), 153 TypeScript tests, 34 Gherkin scenarios. Each guarantee above was broken on purpose once to confirm a test notices.
 - The Rust client against the real api.github.com, no token sent by it: status 200, an ETag, a real 304 on the conditional request, list and file routes. `cargo test --lib live_smoke -- --ignored --nocapture`.
 - The real sync engine against real data, with the `gh` command line as the transport (so this run did not exercise the Rust client): the hub and a second repository synced with no warnings, 60 stories placed, a repeat sync fully cached.
 - The Windows-only code type-checks. `cargo check --lib --target x86_64-pc-windows-gnu`, run from Linux with the MinGW cross compiler, compiled `windows-native-keyring-store` (Credential Manager), `schannel` (Windows TLS) and `winreg` (Windows proxy settings) together with our code. That is a compile check on the GNU toolchain only: not MSVC, not linked, not run.

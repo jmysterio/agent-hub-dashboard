@@ -28,6 +28,8 @@ const RATE_LIMIT_FLOOR = 5;
 export class GitHubClient {
   rateLimit: RateLimit = { remaining: null, resetAt: null };
   requests = 0;
+  /** Called after each request is counted, so a long sync can show how far it has got. */
+  onRequest: (() => void) | null = null;
   notModifiedCount = 0;
 
   constructor(
@@ -84,14 +86,16 @@ export class GitHubClient {
   /**
    * GET one resource. `source` names the kind of thing (pulls, contents, ...) and `resource` is the path.
    * If the network fails but a cached copy exists, the caller can ask for it with allowStale.
+   * `keep` trims the body before it is cached and returned, for responses far larger than what is read from them.
    */
-  async getJson<T>(repoId: string, source: string, path: string, options: { allowStale?: boolean } = {}): Promise<FetchResult<T>> {
+  async getJson<T>(repoId: string, source: string, path: string, options: { allowStale?: boolean; keep?: (body: T) => T } = {}): Promise<FetchResult<T>> {
     const prior = await this.cached(repoId, source, path);
     const usable = prior && prior.parser_version === PARSER_VERSION ? prior : undefined;
     this.guardRateLimit();
     let res: GitHubResponse;
     try {
       this.requests++;
+      this.onRequest?.();
       res = await this.transport.get(path, usable?.etag ? { etag: usable.etag } : undefined);
     } catch (error) {
       if (options.allowStale && usable) return { body: JSON.parse(usable.payload) as T, notModified: false, fromCacheAfterFailure: true };
@@ -105,8 +109,10 @@ export class GitHubClient {
       return { body: JSON.parse(usable.payload) as T, notModified: true, fromCacheAfterFailure: false };
     }
     if (res.status >= 200 && res.status < 300) {
-      await this.store(repoId, source, path, res.headers['etag'] ?? null, JSON.stringify(res.body));
-      return { body: res.body as T, notModified: false, fromCacheAfterFailure: false };
+      // `keep` trims a bulky response to the part the caller reads before it is stored. The ETag still matches the full response.
+      const body = options.keep ? options.keep(res.body as T) : (res.body as T);
+      await this.store(repoId, source, path, res.headers['etag'] ?? null, JSON.stringify(body));
+      return { body, notModified: false, fromCacheAfterFailure: false };
     }
     throw this.errorFor(res);
   }

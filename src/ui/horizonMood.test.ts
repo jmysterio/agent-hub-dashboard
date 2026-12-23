@@ -11,6 +11,11 @@ describe('horizon mood', () => {
     expect(horizonCaption(1)).toBe('1 item needs you');
     expect(horizonCaption(12)).toBe('12 items need you');
   });
+  it('does not say all clear while a repository has never been synced, but real items still win', () => {
+    expect(horizonCaption(0, true, 1)).toBe('Waiting for the first sync');
+    expect(horizonCaption(2, true, 1)).toBe('2 items need you');
+    expect(horizonCaption(0, false, 1)).toBe('Nothing watched yet');
+  });
   it('never goes amber for a negative or fractional bug upstream', () => {
     expect(horizonMood(-1)).toBe('calm');
   });

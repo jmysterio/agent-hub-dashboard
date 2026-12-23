@@ -13,6 +13,13 @@ export interface SyncOutcome {
   notModified: number;
 }
 
+/** How far a running sync has got. The total is not known in advance, so this is a count, not a percentage. */
+export interface SyncProgress {
+  repo: string;
+  /** Requests made so far for this repository. */
+  requests: number;
+}
+
 export interface SyncServiceOptions {
   db: SqlDb;
   transport: GitHubTransport;
@@ -28,6 +35,8 @@ export class SyncService {
   private readonly db: SqlDb;
   private readonly clock: Clock;
   private hub: { latestTag: string | null; adopters: string[] | null } | undefined;
+  /** Set by the app to follow a sync. Called with null when a sync ends. */
+  onProgress: ((progress: SyncProgress | null) => void) | null = null;
   private running = false;
   private timer: ReturnType<typeof setInterval> | undefined;
 
@@ -51,6 +60,9 @@ export class SyncService {
       if (hub) this.hub = { latestTag: hub.agentHubVersion, adopters: null };
     }
     const before = { requests: this.client.requests, notModified: this.client.notModifiedCount };
+    const report = () => this.onProgress?.({ repo: repo.name, requests: this.client.requests - before.requests });
+    this.client.onRequest = report;
+    report();
     await markSyncing(this.db, repoId, this.clock);
     try {
       const snapshot = await collectRepo({ client: this.client, clock: this.clock, fullName: repo.fullName, hub: this.hub });
@@ -61,6 +73,8 @@ export class SyncService {
       const e = error instanceof GitHubError ? { kind: error.kind, message: error.kind === 'forbidden' ? `${error.message}. The token is valid, but it is missing a permission this needs or cannot reach this repository. Check its repository access and its Contents, Pull requests, Issues and Actions permissions.` : error.message } : { kind: 'unexpected', message: error instanceof Error ? error.message : String(error) };
       await recordSyncFailure(this.db, repoId, e, this.clock, this.client.rateLimit);
       return { repoId, ok: false, error: e, requests: this.client.requests - before.requests, notModified: this.client.notModifiedCount - before.notModified };
+    } finally {
+      this.client.onRequest = null;
     }
   }
 
@@ -78,6 +92,7 @@ export class SyncService {
       return out;
     } finally {
       this.running = false;
+      this.onProgress?.(null);
     }
   }
 

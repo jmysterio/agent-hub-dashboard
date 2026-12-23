@@ -8,6 +8,10 @@ import type { AdoptionState, BranchInfo, CiState, Issue, PrKind, PullRequest, Re
 
 const FEATURES_DIR = 'docs/requirements/features';
 const STORIES_FILE = 'docs/requirements/stories.md';
+/** At most this many pages (100 commits each) of a base branch's history are read to find merged branches. */
+const HISTORY_PAGES = 10;
+/** Reading history stops after this many pages in a row that found no new merged branch. */
+const HISTORY_PATIENCE = 2;
 const RELEASE = /^release\/\d{4}-\d{2}-\d{2}[a-z]*$/;
 
 interface ApiPull {
@@ -105,19 +109,45 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
   const onTrunk = new Set((trunkDir?.body ?? []).filter((f) => f.name.endsWith('.feature') && !f.name.startsWith('_')).map((f) => idOf(f.path)));
 
   // ---- branches: what each one changes (needed for "build work" and for stories not yet on trunk)
+  // A compare of a branch that is already merged only says "0 ahead, no files", and most old branches are merged.
+  // The base branch's recent history is a few requests for a hundred commits each, and a branch tip found in it is
+  // provably merged. Only that proof skips a compare: a tip not found there is compared exactly as before.
+  const baseRefOf = (b: { name: string }) => (RELEASE.test(b.name) ? trunk : compareBase);
+  const merged = new Map<string, Set<string>>();
+  for (const baseRef of new Set(branchList.filter((b) => b.name !== trunk).map(baseRefOf))) {
+    const tips = new Set(branchList.filter((b) => b.name !== trunk && baseRefOf(b) === baseRef).map((b) => b.commit.sha));
+    const found = new Set<string>();
+    let idle = 0;
+    for (let page = 1; page <= HISTORY_PAGES && found.size < tips.size; page++) {
+      const batch = await optional(`history of ${baseRef}`, () => client.getJson<{ sha: string }[]>(id, 'history', `${base}/commits?sha=${encodeURIComponent(baseRef)}&per_page=100&page=${page}`, { keep: (list) => list.map(({ sha }) => ({ sha })) }), 'history');
+      if (!batch) break;
+      const before = found.size;
+      for (const c of batch.body) if (tips.has(c.sha)) found.add(c.sha);
+      idle = found.size === before ? idle + 1 : 0;
+      // Stop when history ends, or after a run of pages that found nothing: older pages are not paying for themselves.
+      if (batch.body.length < 100 || idle >= HISTORY_PATIENCE) break;
+    }
+    merged.set(baseRef, found);
+  }
+
   const branches: BranchInfo[] = [];
   for (const b of branchList) {
     const kind: BranchInfo['kind'] = b.name === trunk ? 'trunk' : RELEASE.test(b.name) ? 'release' : b.name.startsWith('feature/') ? 'feature' : 'other';
     let changed: string[] | null = null;
     let ahead: number | null = null;
     if (kind !== 'trunk') {
-      const againstTrunk = kind === 'release';
-      const cmp = await optional(`compare ${b.name}`, () =>
-        client.getJson<{ ahead_by: number; files?: { filename: string }[] }>(id, 'compare', `${base}/compare/${encodeURIComponent(againstTrunk ? trunk : compareBase)}...${encodeURIComponent(b.name)}`),
-      );
-      if (cmp) {
-        changed = (cmp.body.files ?? []).map((f) => f.filename);
-        ahead = cmp.body.ahead_by;
+      if (merged.get(baseRefOf(b))?.has(b.commit.sha)) {
+        changed = [];
+        ahead = 0;
+      } else {
+        const againstTrunk = kind === 'release';
+        const cmp = await optional(`compare ${b.name}`, () =>
+          client.getJson<{ ahead_by: number; files?: { filename: string }[] }>(id, 'compare', `${base}/compare/${encodeURIComponent(againstTrunk ? trunk : compareBase)}...${encodeURIComponent(b.name)}`),
+        );
+        if (cmp) {
+          changed = (cmp.body.files ?? []).map((f) => f.filename);
+          ahead = cmp.body.ahead_by;
+        }
       }
     }
     branches.push({ repoId: id, name: b.name, sha: b.commit.sha, kind, aheadBy: ahead, changedFiles: changed });

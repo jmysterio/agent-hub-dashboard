@@ -61,7 +61,7 @@ pnpm test:features
 cd src-tauri && cargo test --lib
 ```
 
-- `pnpm test`: 140 tests in 11 files. Sync, parsers, attention rules, ops panels, the dashboard view model, the live runtime and mode switch, the Rust transport bridge, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove, token entry, switching to live and back).
+- `pnpm test`: 153 tests in 13 files. Sync, parsers, attention rules, ops panels, the dashboard view model, the live runtime and mode switch, the Rust transport bridge, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove, token entry, switching to live and back).
 - `pnpm test:features`: 34 Gherkin scenarios, 290 steps. These are the lifecycle rules.
 - `cargo test --lib`: 30 tests for the credential module (mock store), SQLite and the GitHub client (against a local server). One more, `live_smoke`, is marked ignored because it needs the network: `cargo test --lib live_smoke -- --ignored --nocapture`.
 
@@ -117,7 +117,7 @@ Fonts (IBM Plex Mono and Sans) ship inside the app. Nothing is fetched at run ti
 | ![Calm night: nothing needs you](docs/screenshots/dashboard-calm.png) | ![A repository failing to sync: last good data stays, labelled stale](docs/screenshots/stale-and-failed-sync.png) |
 | Calm moonlit night when nothing needs you. | A sync fails: the bar says so, the data stays on screen. |
 
-- The real desktop app in live mode on a public repository: [top of the dashboard](docs/screenshots/desktop-live.png) and [the Connection panel](docs/screenshots/desktop-connection.png). (Linux window under a virtual display, so the token store is the in-memory development one.)
+- The real desktop app in live mode on a public repository: [top of the dashboard](docs/screenshots/desktop-live.png) and [the Connection panel](docs/screenshots/desktop-connection.png), and [a first sync in progress](docs/screenshots/desktop-sync-progress.png). (Linux window under a virtual display, so the token store is the in-memory development one.)
 - [Story card opened to show its evidence](docs/screenshots/kanban-evidence.png)
 - [Whole page](docs/screenshots/dashboard-full.jpg) and [an 820 px wide window](docs/screenshots/narrow-820.jpg)
 - [Horizon at dusk](docs/screenshots/horizon-dusk.png) and [Horizon at night](docs/screenshots/horizon-calm.png)
@@ -129,7 +129,7 @@ These are screenshots of our own interface. Unless a line says "desktop app", th
 In order:
 
 1. **Run `docs/windows-checklist.md`** on a Windows machine, sections 4 and 7 first: Credential Manager, Schannel TLS, and a real fine-grained token. Tick it honestly.
-2. **Make the first live sync cheaper.** The hub's first sync is 277 requests, one per story file. A tree request for the features folder and a sync that skips unchanged branches would cut that to a handful.
+2. **Make the first live sync cheaper still.** It is 156 requests for the hub, down from 276 (the merged-branch compares are gone). What is left is 61 story files, 43 pull request file lists and the rest. Running a few requests at once would cut the time without changing the count. See [docs/live-github.md](docs/live-github.md#what-it-costs).
 3. **Agent events.** Agent Hub adopts the comment marker in [docs/agent-events.md](docs/agent-events.md), then the app parses it and the Agent status panel stops saying Unknown.
 4. **A poll-interval setting, an Issues panel, and a release-gate view** once Agent Hub documents the gate comment format. It is not documented today, so gate failures only show as failed checks.
 5. **CI.** Suggested workflow, not committed: on pull requests and pushes to `main`, run `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test`, `pnpm test:features`, and `cargo test --lib` in `src-tauri`. Add a Windows runner that also runs `pnpm tauri build --debug --no-bundle`.

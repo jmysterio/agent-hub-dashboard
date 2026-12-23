@@ -16,6 +16,7 @@ import { PullsPanel } from './PullsPanel';
 import { ReposPanel } from './ReposPanel';
 import { SpectrumPanel } from './SpectrumPanel';
 import { SyncBar } from './SyncBar';
+import type { SyncProgress } from '../core/sync/service';
 import { SystemCheck } from './SystemCheck';
 
 const databases = new WeakMap<() => Promise<SqlDb>, Promise<SqlDb>>();
@@ -45,6 +46,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   const [ui, setUi] = useState<UiState>(DEFAULT_UI);
   const [dash, setDash] = useState<Dashboard | null>(null);
   const [syncing, setSyncing] = useState(false);
+  const [progress, setProgress] = useState<SyncProgress | null>(null);
   const [fatal, setFatal] = useState<string | null>(null);
   const [fixturesOpen, setFixturesOpen] = useState(false);
   const uiRef = useRef(ui);
@@ -96,6 +98,18 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
     })();
     return () => void (cancelled = true);
   }, [open, desktop, epoch]);
+
+  // Follow a running sync, so a long first sync shows a count instead of a bare "Syncing".
+  // A repository starting to sync is also the moment to re-read the local data: a repository just added shows up at once, and
+  // each repository's results appear as it finishes instead of after the last one.
+  useEffect(
+    () =>
+      rt?.onProgress((p) => {
+        setProgress(p);
+        if (p?.requests === 0) void reload(rt);
+      }),
+    [rt, reload],
+  );
 
   // Poll GitHub on the saved interval, and re-read the local database every 30 s so ages and stale flags keep moving.
   useEffect(() => {
@@ -157,7 +171,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   const fixtureMode = rt.mode === 'fixture';
   return (
     <div className="app">
-      <SyncBar dash={dash} syncing={syncing} now={now} fixtureMode={fixtureMode} onConnection={openConnection} fixturesOpen={fixturesOpen} onFixtures={() => setFixturesOpen((o) => !o)} onRefresh={() => void refresh()} onAll={() => select([])} />
+      <SyncBar dash={dash} syncing={syncing} now={now} fixtureMode={fixtureMode} progress={progress} onConnection={openConnection} fixturesOpen={fixturesOpen} onFixtures={() => setFixturesOpen((o) => !o)} onRefresh={() => void refresh()} onAll={() => select([])} />
       {fixtureMode && fixturesOpen && <FixtureDrawer rt={rt} dash={dash} onChanged={() => void reload()} onReset={async () => { await rt.resetData(); window.location.reload(); }} />}
       <div className="layout">
         <aside className="rail">
@@ -175,12 +189,15 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
             onAdd={async (input) => {
               const parsed = parseRepoName(input);
               if (!parsed) return 'Use owner/name, or paste the repository link from GitHub.';
+              setSyncing(true); // adding a repository syncs it, and in live mode that first sync is the long one
               try {
                 await rt.addRepository(input);
                 await reload();
                 return null;
               } catch (e) {
                 return e instanceof Error ? e.message : String(e);
+              } finally {
+                setSyncing(false);
               }
             }}
             onRemove={async (id) => {
