@@ -8,7 +8,20 @@ import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
 import { SyncService, type SyncOutcome, type SyncProgress } from '../core/sync/service';
 import { loadRepositories, parseRepoName, registerRepository, removeRepository } from '../core/sync/store';
 
+/** Which of the two dashboards is on screen. */
+export type Look = 'classic' | 'atmosphere';
+
+/** A repository's monitor in the Atmosphere look: which picture it shows, and how many finished stories it had when it got it. */
+export interface Monitor {
+  picture: number;
+  /** Null when the repository was hidden at the time, so the count was not known. */
+  done: number | null;
+}
+
 export interface UiState {
+  look: Look;
+  /** Repository id to its monitor. Kept, so a picture changes only when a story is finished or a repository is added. */
+  monitors: Record<string, Monitor>;
   /** Up to two repository ids. Empty means all. */
   selected: string[];
   /** Panel id to expanded. Survives refresh and repository selection. */
@@ -18,6 +31,8 @@ export interface UiState {
 }
 
 export const DEFAULT_UI: UiState = {
+  look: 'classic',
+  monitors: {},
   selected: [],
   expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, pipeline: true, releases: true, agents: true, connection: false, events: false, system: false },
   filters: NO_FILTERS,
@@ -79,6 +94,10 @@ export interface FixtureControls {
   /** Merge the open orbit-watch build PR, so the next refresh shows a real change and records events. */
   mergeDemoPullRequest(): boolean;
   clearFailures(): void;
+  /** Push build work to the telemetry-export branch, so its story moves to In progress. */
+  startDemoBuild(): boolean;
+  /** Mark the draft solar-storm-banner pull request ready, so its story moves to Review ready. */
+  readyDemoPullRequest(): boolean;
 }
 
 const meta = async (db: SqlDb, key: string): Promise<string | undefined> => (await db.select<{ value: string }>('SELECT value FROM app_meta WHERE key = ?', [key]))[0]?.value;
@@ -164,6 +183,18 @@ export async function createRuntime({ db, liveTransport, clock: given, realNow }
         Object.assign(pr, { state: 'closed', merged: true, closed: at, updated: at });
         return true;
       },
+      startDemoBuild: () => {
+        const repo = fixtureTransport.world.repos.find((r) => r.fullName === 'demo/orbit-watch');
+        if (!repo || repo.branches.some((b) => b.name === 'feature/telemetry-export')) return false;
+        repo.branches.push({ name: 'feature/telemetry-export', changed: ['src/telemetry/export.ts'] });
+        return true;
+      },
+      readyDemoPullRequest: () => {
+        const pr = fixtureTransport.world.repos.find((r) => r.fullName === 'demo/orbit-watch')?.pulls.find((p) => p.number === 22 && p.draft);
+        if (!pr) return false;
+        Object.assign(pr, { draft: false, updated: clock.now().toISOString() });
+        return true;
+      },
     },
     onProgress(listener) {
       followers.add(listener);
@@ -174,7 +205,7 @@ export async function createRuntime({ db, liveTransport, clock: given, realNow }
       if (!raw) return structuredClone(DEFAULT_UI);
       try {
         const v = JSON.parse(raw) as Partial<UiState>;
-        return { ...structuredClone(DEFAULT_UI), ...v, expanded: { ...DEFAULT_UI.expanded, ...(v.expanded ?? {}) }, filters: { ...NO_FILTERS, ...(v.filters ?? {}) } };
+        return { ...structuredClone(DEFAULT_UI), ...v, look: v.look === 'atmosphere' ? 'atmosphere' : 'classic', expanded: { ...DEFAULT_UI.expanded, ...(v.expanded ?? {}) }, filters: { ...NO_FILTERS, ...(v.filters ?? {}) } };
       } catch {
         return structuredClone(DEFAULT_UI);
       }

@@ -12,7 +12,7 @@ const CI: Record<PullRequest['ciState'], [LampKind, string]> = {
   none: ['unknown', 'No CI result'],
 };
 
-function signals(p: PullRequest): { lamp: LampKind; text: string }[] {
+export function signals(p: PullRequest): { lamp: LampKind; text: string }[] {
   const out: { lamp: LampKind; text: string }[] = [];
   const [ciLamp, ciText] = CI[p.ciState];
   out.push({ lamp: ciLamp, text: ciText });

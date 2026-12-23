@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { makeDesktop, openAppDatabase, type Desktop } from '../app/platform';
-import { createRuntime, DEFAULT_UI, type Runtime, type UiState } from '../app/runtime';
+import { createRuntime, DEFAULT_UI, type Look, type Monitor, type Runtime, type UiState } from '../app/runtime';
 import type { Dashboard } from '../core/dashboard';
 import type { SqlDb } from '../core/db/sqldb';
 import { parseRepoName } from '../core/sync/store';
@@ -18,6 +18,9 @@ import { SpectrumPanel } from './SpectrumPanel';
 import { SyncBar } from './SyncBar';
 import type { SyncProgress } from '../core/sync/service';
 import { SystemCheck } from './SystemCheck';
+
+/** Loaded only when it is used, so the classic look does not pay for the other one's art and fonts. */
+const Atmosphere = lazy(() => import('./atmosphere/Atmosphere'));
 
 const databases = new WeakMap<() => Promise<SqlDb>, Promise<SqlDb>>();
 const booted = new WeakMap<() => Promise<SqlDb>, Promise<Runtime>>();
@@ -122,18 +125,47 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
     };
   }, [rt, ui.pollSeconds, reload]);
 
-  const change = (next: UiState) => {
-    setUi(next);
-    uiRef.current = next;
-    void rt?.saveUi(next);
+  // Always start from the ref: two changes in one tick (a selection and a new monitor picture) must not undo each other.
+  const change = useCallback(
+    (part: Partial<UiState>): UiState => {
+      const next = { ...uiRef.current, ...part };
+      setUi(next);
+      uiRef.current = next;
+      void rt?.saveUi(next);
+      return next;
+    },
+    [rt],
+  );
+  const onMonitors = useCallback((monitors: Record<string, Monitor>) => void change({ monitors }), [change]);
+  const discover = useCallback(() => (rt ? rt.discover() : Promise.resolve([])), [rt]);
+  useEffect(() => void (document.documentElement.dataset.look = ui.look), [ui.look]);
+
+  const onLook = (look: Look) => {
+    change({ look });
+    document.documentElement.scrollTop = 0;
   };
-  const toggle = (id: string) => change({ ...ui, expanded: { ...ui.expanded, [id]: !ui.expanded[id] } });
-  const select = (next: string[]) => {
-    const state = { ...ui, selected: next, filters: { ...ui.filters, repo: 'all' as const } };
-    change(state);
-    void reload(rt, state);
-  };
+  const toggle = (id: string) => change({ expanded: { ...uiRef.current.expanded, [id]: !uiRef.current.expanded[id] } });
+  const select = (next: string[]) => void reload(rt, change({ selected: next, filters: { ...uiRef.current.filters, repo: 'all' } }));
   const pickRepo = (id: string) => select(ui.selected.includes(id) ? ui.selected.filter((x) => x !== id) : [...ui.selected, id].slice(-2));
+
+  const addRepository = async (input: string): Promise<string | null> => {
+    if (!rt) return null;
+    if (!parseRepoName(input)) return 'Use owner/name, or paste the repository link from GitHub.';
+    setSyncing(true); // adding a repository syncs it, and in live mode that first sync is the long one
+    try {
+      await rt.addRepository(input);
+      await reload();
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    } finally {
+      setSyncing(false);
+    }
+  };
+  const removeRepository = async (id: string) => {
+    await rt?.removeRepository(id);
+    select(uiRef.current.selected.filter((x) => x !== id));
+  };
 
   const now = useMemo(() => (dash ? new Date(dash.generatedAt) : new Date()), [dash]);
 
@@ -169,56 +201,63 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   }
 
   const fixtureMode = rt.mode === 'fixture';
+  const drawer = fixtureMode && fixturesOpen && <FixtureDrawer rt={rt} dash={dash} onChanged={() => void reload()} onReset={async () => { await rt.resetData(); window.location.reload(); }} />;
+  const repos = (
+    <ReposPanel
+      dash={dash}
+      selected={ui.selected}
+      expanded={!!ui.expanded.repos}
+      onToggle={() => toggle('repos')}
+      onSelect={pickRepo}
+      onClear={() => select([])}
+      now={now}
+      discover={discover}
+      live={!fixtureMode}
+      onAdd={addRepository}
+      onRemove={removeRepository}
+    />
+  );
+  const connection = <ConnectionPanel desktop={desktop} live={!fixtureMode} expanded={!!ui.expanded.connection} onToggle={() => toggle('connection')} onSwitch={switchMode} />;
+  const system = (
+    <Panel id="system" title="System check" className="wide" expanded={!!ui.expanded.system} onToggle={() => toggle('system')} meta="SQLite, credential store, fixtures">
+      <SystemCheck />
+    </Panel>
+  );
+  const shared = {
+    dash, now, syncing, progress, fixtureMode, fixturesOpen, onLook,
+    onFixtures: () => setFixturesOpen((o) => !o),
+    onRefresh: () => void refresh(),
+    onConnection: openConnection,
+  };
+
+  if (ui.look === 'atmosphere') {
+    return (
+      <Suspense fallback={<p className="empty" role="status">Loading the other look…</p>}>
+        <Atmosphere {...shared} ui={ui} onSelect={pickRepo} onClear={() => select([])} onAdd={addRepository} discover={discover} onMonitors={onMonitors} drawer={drawer} settings={<>{repos}{connection}{system}</>} />
+      </Suspense>
+    );
+  }
+
   return (
     <div className="app">
-      <SyncBar dash={dash} syncing={syncing} now={now} fixtureMode={fixtureMode} progress={progress} onConnection={openConnection} fixturesOpen={fixturesOpen} onFixtures={() => setFixturesOpen((o) => !o)} onRefresh={() => void refresh()} onAll={() => select([])} />
-      {fixtureMode && fixturesOpen && <FixtureDrawer rt={rt} dash={dash} onChanged={() => void reload()} onReset={async () => { await rt.resetData(); window.location.reload(); }} />}
+      <SyncBar {...shared} onAll={() => select([])} />
+      {drawer}
       <div className="layout">
         <aside className="rail">
           <HorizonPanel dash={dash} expanded={!!ui.expanded.horizon} onToggle={() => toggle('horizon')} />
-          <ReposPanel
-            dash={dash}
-            selected={ui.selected}
-            expanded={!!ui.expanded.repos}
-            onToggle={() => toggle('repos')}
-            onSelect={pickRepo}
-            onClear={() => select([])}
-            now={now}
-            discover={() => rt.discover()}
-            live={!fixtureMode}
-            onAdd={async (input) => {
-              const parsed = parseRepoName(input);
-              if (!parsed) return 'Use owner/name, or paste the repository link from GitHub.';
-              setSyncing(true); // adding a repository syncs it, and in live mode that first sync is the long one
-              try {
-                await rt.addRepository(input);
-                await reload();
-                return null;
-              } catch (e) {
-                return e instanceof Error ? e.message : String(e);
-              } finally {
-                setSyncing(false);
-              }
-            }}
-            onRemove={async (id) => {
-              await rt.removeRepository(id);
-              select(ui.selected.filter((x) => x !== id));
-            }}
-          />
+          {repos}
         </aside>
         <main className="main">
           <AttentionPanel dash={dash} expanded={!!ui.expanded.attention} onToggle={() => toggle('attention')} now={now} />
           <PullsPanel dash={dash} expanded={!!ui.expanded.prs} onToggle={() => toggle('prs')} now={now} />
-          <KanbanPanel dash={dash} filters={ui.filters} onFilters={(filters) => change({ ...ui, filters })} expanded={!!ui.expanded.kanban} onToggle={() => toggle('kanban')} />
+          <KanbanPanel dash={dash} filters={ui.filters} onFilters={(filters) => change({ filters })} expanded={!!ui.expanded.kanban} onToggle={() => toggle('kanban')} />
           <SpectrumPanel dash={dash} expanded={!!ui.expanded.spectrum} onToggle={() => toggle('spectrum')} />
           <PipelinePanel dash={dash} expanded={!!ui.expanded.pipeline} onToggle={() => toggle('pipeline')} now={now} />
           <ReleasePanel dash={dash} expanded={!!ui.expanded.releases} onToggle={() => toggle('releases')} />
           <AgentsPanel dash={dash} expanded={!!ui.expanded.agents} onToggle={() => toggle('agents')} />
-          <ConnectionPanel desktop={desktop} live={!fixtureMode} expanded={!!ui.expanded.connection} onToggle={() => toggle('connection')} onSwitch={switchMode} />
+          {connection}
           <EventsPanel dash={dash} expanded={!!ui.expanded.events} onToggle={() => toggle('events')} now={now} />
-          <Panel id="system" title="System check" className="wide" expanded={!!ui.expanded.system} onToggle={() => toggle('system')} meta="SQLite, credential store, fixtures">
-            <SystemCheck />
-          </Panel>
+          {system}
         </main>
       </div>
     </div>

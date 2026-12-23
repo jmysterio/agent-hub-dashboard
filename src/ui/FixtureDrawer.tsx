@@ -42,7 +42,11 @@ export function FixtureDrawer({ rt, dash, onChanged, onReset }: { rt: Runtime; d
         </div>
         <div>
           <p className="fx-h">Change something upstream</p>
-          <button type="button" onClick={() => say(fx.mergeDemoPullRequest() ? 'Merged orbit-watch PR #21 upstream. Press Refresh and watch its story move.' : 'That pull request is already merged.')}>Merge orbit-watch PR #21</button>
+          <div className="toggles">
+            <button type="button" onClick={() => say(fx.startDemoBuild() ? 'A build branch appeared upstream. Press Refresh and Telemetry export moves to In progress.' : 'That build has already started.')}>Start building Telemetry export</button>
+            <button type="button" onClick={() => say(fx.readyDemoPullRequest() ? 'orbit-watch PR #22 is no longer a draft. Press Refresh and its story moves to Review ready.' : 'That pull request is already marked ready.')}>Mark orbit-watch PR #22 ready</button>
+            <button type="button" onClick={() => say(fx.mergeDemoPullRequest() ? 'Merged orbit-watch PR #21 upstream. Press Refresh and watch its story move.' : 'That pull request is already merged.')}>Merge orbit-watch PR #21</button>
+          </div>
         </div>
         <div>
           <p className="fx-h">Start over</p>

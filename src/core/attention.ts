@@ -94,3 +94,36 @@ export function deriveAttention({ stories, pulls, issues, runs }: AttentionInput
 
   return items.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || Number(b.urgent) - Number(a.urgent) || (a.lastActivity ?? '').localeCompare(b.lastActivity ?? '') || a.id.localeCompare(b.id));
 }
+
+/** One thing that needs you, with every reason it does. A pull request with failing checks, a QA fail and a missing approval is one thing. */
+export interface AttentionThing {
+  id: string;
+  repoId: RepoId;
+  title: string;
+  /** The most actionable reason's kind. */
+  kind: AttentionKind;
+  items: AttentionItem[];
+  storyId: string | null;
+  htmlUrl: string;
+  lastActivity: string | null;
+  urgent: boolean;
+}
+
+/** Groups by subject: the story, else the pull request, else the issue. Keeps the order it is given. */
+export function groupAttention(items: AttentionItem[], stories: Pick<Story, 'repoId' | 'id' | 'title'>[]): AttentionThing[] {
+  const things = new Map<string, AttentionThing>();
+  for (const i of items) {
+    const id = i.storyId ? `${i.repoId}/story/${i.storyId}` : i.prNumber ? `${i.repoId}#${i.prNumber}` : i.issueNumber ? `${i.repoId}/issue/${i.issueNumber}` : i.id;
+    const t = things.get(id);
+    if (t) {
+      t.items.push(i);
+      t.htmlUrl ||= i.htmlUrl;
+      t.urgent ||= i.urgent;
+      if ((i.lastActivity ?? '') > (t.lastActivity ?? '')) t.lastActivity = i.lastActivity;
+    } else {
+      const story = i.storyId ? stories.find((s) => s.repoId === i.repoId && s.id === i.storyId) : undefined;
+      things.set(id, { id, repoId: i.repoId, title: story?.title ?? i.title, kind: i.kind, items: [i], storyId: i.storyId, htmlUrl: i.htmlUrl, lastActivity: i.lastActivity, urgent: i.urgent });
+    }
+  }
+  return [...things.values()];
+}

@@ -26,6 +26,12 @@ body::after {
 .sync .primary:disabled { opacity: .6; cursor: progress; }
 .sync .ghost { font: 12px/1 var(--mono); color: var(--cyan); background: none; border: 1px solid var(--line-strong); padding: 8px 10px; cursor: pointer; }
 
+/* Swaps between the classic look and Atmosphere. Used by both. */
+.lookswitch { display: flex; border: 1px solid var(--line-strong); }
+.lookswitch button { font: 12px/1 var(--mono); padding: 7px 10px; color: var(--muted); background: none; border: 0; cursor: pointer; }
+.lookswitch button:hover { color: var(--text); }
+.lookswitch button[aria-pressed="true"] { color: var(--bg); background: var(--cyan); cursor: default; }
+
 /* Page grid: a left rail and a nine-column main area. Collapsing one panel never leaves a hole in the other. */
 .layout { display: grid; grid-template-columns: minmax(270px, 3fr) minmax(0, 9fr); gap: 16px; padding: 18px 20px 28px; align-items: start; }
 .rail { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
