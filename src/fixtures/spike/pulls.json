@@ -1,0 +1,30 @@
+[
+  {
+    "number": 12,
+    "title": "Add the Horizon panel",
+    "state": "open",
+    "draft": false,
+    "user": { "login": "demo-owner" },
+    "head": { "ref": "feature/horizon-panel", "sha": "1111111111111111111111111111111111111111" },
+    "base": { "ref": "release/2026-12-23" },
+    "labels": [{ "name": "needs-approval" }, { "name": "visual-change" }],
+    "html_url": "https://github.com/demo/example-app/pull/12",
+    "created_at": "2026-12-22T09:30:00Z",
+    "updated_at": "2026-12-23T07:10:00Z",
+    "merged_at": null
+  },
+  {
+    "number": 11,
+    "title": "Cache the story list",
+    "state": "closed",
+    "draft": false,
+    "user": { "login": "demo-owner" },
+    "head": { "ref": "feature/story-cache", "sha": "2222222222222222222222222222222222222222" },
+    "base": { "ref": "release/2026-12-23" },
+    "labels": [],
+    "html_url": "https://github.com/demo/example-app/pull/11",
+    "created_at": "2026-12-21T14:00:00Z",
+    "updated_at": "2026-12-22T16:45:00Z",
+    "merged_at": "2026-12-22T16:45:00Z"
+  }
+]

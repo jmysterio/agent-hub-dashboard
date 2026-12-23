@@ -1,0 +1,95 @@
+# Windows checklist
+
+**Status: not run.** Nothing below has been done on Windows. This build was made on Linux. Tick a box only after you ran the command and saw the stated result. If a result differs, write what you saw next to the box and open an issue.
+
+Tested path to follow: a clean Windows 10 or 11 machine, x64, with WebView2 (preinstalled on Windows 11, and on current Windows 10).
+
+## 0. Prerequisites
+
+- [ ] Install Rust: <https://rustup.rs>, choose the MSVC toolchain. Run `rustc --version`. Expect 1.92 or newer.
+- [ ] Install Visual Studio Build Tools with the "Desktop development with C++" workload.
+- [ ] Install Node.js 22 or newer. Run `node --version`. Expect `v22.x` or higher.
+- [ ] Install pnpm 10: `npm install -g pnpm@10.28.0`. Run `pnpm --version`. Expect `10.28.0`.
+- [ ] Confirm WebView2 is present: Settings, Apps, "Microsoft Edge WebView2 Runtime" is listed.
+
+## 1. Clone and install
+
+```powershell
+git clone https://github.com/jmysterio/agent-hub-dashboard.git
+cd agent-hub-dashboard
+pnpm install --frozen-lockfile
+```
+
+- [ ] `pnpm install` finishes with no errors. Expect the lockfile to stay unchanged (`git status` shows a clean tree).
+
+## 2. Tests that do not need a window
+
+```powershell
+pnpm typecheck
+pnpm test
+pnpm test:features
+cd src-tauri
+cargo test --lib
+cd ..
+```
+
+- [ ] `pnpm typecheck` prints no errors.
+- [ ] `pnpm test` ends with all tests passed. Linux run: see the README for the current count.
+- [ ] `pnpm test:features` ends with all scenarios passed.
+- [ ] `cargo test --lib` ends with `test result: ok`. On Linux this was 10 passed. The credential tests use the mock store even on Windows, so they prove the logic only, not Credential Manager.
+
+## 3. Build and launch the desktop app
+
+```powershell
+pnpm tauri build --debug --no-bundle
+.\src-tauri\target\debug\neon-ops.exe
+```
+
+- [ ] The build finishes with "Built application at: ...\neon-ops.exe".
+- [ ] A window titled `NEON//OPS` opens, about 1440 by 900, dark, with the System check panel.
+- [ ] In System check, "Desktop shell" shows a filled lamp: "Running inside a Tauri window."
+- [ ] "SQLite create and read" shows a filled lamp and "Schema version 1. Wrote and read one row."
+- [ ] The database file exists: `%APPDATA%\dev.neonops.console\neon-ops.db`.
+- [ ] "Credential store" says **Windows Credential Manager** and does not say "in-memory". If it says in-memory, the Windows code path did not compile in. Stop and report.
+
+## 4. Windows Credential Manager (the part Linux could not prove)
+
+Open the app, then System check, then **Run credential self-test**.
+
+- [ ] Five steps are listed, all with a filled lamp: `open entry`, `write`, `read back`, `delete`, `gone after delete`.
+- [ ] The line above them says the store is `Windows Credential Manager` and the self-test passed.
+- [ ] While the app is open you may open Control Panel, Credential Manager, Windows Credentials. Expect no lasting `selftest` entry for service `neon-ops` after the test (the test deletes it).
+- [ ] Run the self-test twice in a row. Both runs pass.
+- [ ] Nothing in the window, in `neon-ops.db`, or in the console output contains a secret. (The self-test value is `neon-ops-selftest-<number>`. It is not shown anywhere.)
+
+Optional, to prove `token_present` flips. Do this only with a throwaway value, never a real token:
+
+```powershell
+cmdkey /generic:github-token.neon-ops /user:github-token /pass:throwaway-not-a-token
+```
+
+- [ ] Restart the app. "Credential store" reads "GitHub token stored: yes".
+- [ ] Remove it: `cmdkey /delete:github-token.neon-ops`. Restart. It reads "GitHub token stored: no".
+
+The target name `github-token.neon-ops` is what `windows-native-keyring-store` builds from user `github-token` and service `neon-ops` with its default settings (`<user>.<service>`). If the optional step shows "no" after adding the entry, the naming differs: record the real target name from Credential Manager and report it.
+
+## 5. Look and feel on WebView2
+
+- [ ] Fonts render as IBM Plex Mono and IBM Plex Sans (they ship inside the app, nothing is fetched).
+- [ ] Panels expand and collapse. State survives a restart once Phase 2 persistence is in (see README).
+- [ ] The Horizon panel draws water, moves, and switches calm and attention moods in both states. If WebGL is unavailable, it shows a plain dark panel and the rest still works.
+- [ ] Text is readable at 100 percent and 150 percent Windows display scaling.
+- [ ] With "Animation effects" off in Windows settings, the Horizon shows a still frame.
+
+## 6. Installer (optional)
+
+```powershell
+pnpm tauri build
+```
+
+- [ ] An NSIS installer appears under `src-tauri\target\release\bundle\nsis\`.
+- [ ] It installs, launches, and uninstalls cleanly.
+
+## Report back
+
+Paste the output of sections 2 to 4, plus anything that did not match, into a new issue on `jmysterio/agent-hub-dashboard`.

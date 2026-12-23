@@ -1,0 +1,11 @@
+.dashboard { max-width: 1400px; margin: 0 auto; padding: 24px; display: grid; gap: 16px; }
+.brand { margin: 0; font: 600 28px/1 var(--mono); letter-spacing: .04em; }
+.brand b { color: var(--teal); font-weight: 600; }
+.panel-body { padding: 14px 16px; }
+.panel-body[hidden] { display: none; }
+.plate button, button.action { cursor: pointer; }
+button.action { font: 500 13px var(--mono); color: var(--cyan); background: none; border: 1px solid var(--line-strong); padding: 8px 12px; }
+button:focus-visible, summary:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.check-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.check-list li { display: grid; grid-template-columns: 14px 230px 1fr; gap: 12px; align-items: center; font-size: 14px; }
+pre { overflow: auto; max-height: 240px; font-size: 12px; }
