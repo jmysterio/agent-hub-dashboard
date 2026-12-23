@@ -923,6 +923,8 @@ Tests should cover:
 
 # 11. Design Direction — NEON//OPS
 
+> **Two looks (2026-12-23).** This section describes the classic look. The owner added a second one, Atmosphere, which follows its own references and palette, red included. Its rules are in `docs/design/atmosphere.md`. Both show the same data.
+
 ## 11.1 Design concept
 
 The visual identity is a modern interpretation of a 1980s digital scientific operations terminal.
