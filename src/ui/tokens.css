@@ -50,3 +50,4 @@ body {
 .chip.teal { color: var(--teal); border-color: rgba(0,223,165,.45); }
 .ruler { height: 6px; background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 10px); }
 a { color: var(--cyan); text-decoration: none; }
+.panel h2 { font-weight: 500; }

@@ -1,6 +1,7 @@
 import type { SqlDb, SqlValue, Statement } from '../core/db/sqldb';
 import { openSqlJs } from '../core/db/sqljs';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+import { clearBytes, loadBytes, saveBytes } from './idb';
 
 export function isTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -20,8 +21,24 @@ async function tauriDb(): Promise<SqlDb> {
 }
 
 /** The desktop app uses the file database in Rust. The browser build uses an in-memory sql.js database. */
-export function openAppDatabase(): Promise<SqlDb> {
-  return isTauri() ? tauriDb() : openSqlJs({ wasmUrl });
+export async function openAppDatabase(): Promise<SqlDb> {
+  if (isTauri()) return tauriDb();
+  // Browser build: keep the database in IndexedDB so cached data survives a reload, as it does on the desktop.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const data = await loadBytes('neon-ops.sqlite').catch(() => undefined);
+  return openSqlJs({
+    wasmUrl,
+    data,
+    onChange: (bytes) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void saveBytes('neon-ops.sqlite', bytes).catch(() => undefined), 400);
+    },
+  });
+}
+
+/** Forget the browser build's stored database. Used by "Reset fixtures". */
+export async function resetBrowserDatabase(): Promise<void> {
+  await clearBytes('neon-ops.sqlite');
 }
 
 export interface CredentialStatus {

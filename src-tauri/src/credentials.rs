@@ -133,11 +133,11 @@ mod tests {
     #[test]
     fn status_reports_present_token_and_never_returns_it() {
         let c = mock();
-        c.entry(GITHUB_ACCOUNT).unwrap().set_password("ghp_not_a_real_token").unwrap();
+        c.entry(GITHUB_ACCOUNT).unwrap().set_password("fake-value-for-test-only").unwrap();
         let status = c.status().unwrap();
         assert!(status.token_present);
         let json = serde_json::to_string(&status).unwrap();
-        assert!(!json.contains("ghp_"), "status must not carry the secret: {json}");
+        assert!(!json.contains("fake-value-for-test-only"), "status must not carry the secret: {json}");
     }
 
     #[test]

@@ -1,0 +1,55 @@
+import type { Dashboard } from '../core/dashboard';
+import { ageLabel, clockTime } from './format';
+import { Lamp, type LampKind } from './Lamp';
+
+export function syncSummary(dash: Dashboard, syncing: boolean, now: Date): { lamp: LampKind; text: string } {
+  if (syncing) return { lamp: 'wait', text: 'Syncing…' };
+  const failing = dash.repos.filter((r) => dash.visibleIds.includes(r.id) && r.staleness.freshness === 'failing').length;
+  const since = dash.oldestSuccessAt ? ageLabel(dash.oldestSuccessAt, now) : null;
+  if (failing) return { lamp: 'fail', text: `Sync failed for ${failing} ${failing === 1 ? 'repository' : 'repositories'}. Showing last good data${since ? `, ${since} old` : ''}` };
+  if (!dash.oldestSuccessAt) return { lamp: 'unknown', text: 'Not synced yet' };
+  if (dash.anyStale) return { lamp: 'unknown', text: `Stale: last sync ${since} ago` };
+  return { lamp: 'ok', text: since === 'now' ? 'Synced just now' : `Synced ${since} ago` };
+}
+
+export function rateLimitText(rate: Dashboard['rateLimit']): string | null {
+  if (!rate || rate.remaining === null) return null;
+  if (rate.remaining < 5) return `API limit reached, syncing resumes ${clockTime(rate.resetAt)}`;
+  return `API ${rate.remaining.toLocaleString('en-US')} left`;
+}
+
+interface Props {
+  dash: Dashboard;
+  syncing: boolean;
+  now: Date;
+  fixtureMode: boolean;
+  fixturesOpen: boolean;
+  onFixtures: () => void;
+  onRefresh: () => void;
+  onAll: () => void;
+}
+
+export function SyncBar({ dash, syncing, now, fixtureMode, fixturesOpen, onFixtures, onRefresh, onAll }: Props) {
+  const sum = syncSummary(dash, syncing, now);
+  const rate = rateLimitText(dash.rateLimit);
+  return (
+    <header className="top">
+      <h1 className="wordmark">NEON<b>//</b>OPS</h1>
+      <nav className="mode" aria-label="Dashboard mode">
+        <button type="button" className={dash.mode === 'all' ? 'on' : ''} aria-pressed={dash.mode === 'all'} onClick={onAll}>All repositories</button>
+        <span className={dash.mode === 'two' ? 'on' : ''} aria-current={dash.mode === 'two' ? 'true' : undefined}>2 selected</span>
+        <span className={dash.mode === 'one' ? 'on' : ''} aria-current={dash.mode === 'one' ? 'true' : undefined}>1 repository</span>
+      </nav>
+      <div className="sync" role="status" aria-live="polite">
+        {fixtureMode && <span className="chip violet">Fixture mode</span>}
+        <Lamp kind={sum.lamp} label={sum.text} />
+        <span className="sync-text">{sum.text}</span>
+        {rate && <span className="rate">{rate}</span>}
+        {fixtureMode && (
+          <button type="button" className="ghost" aria-expanded={fixturesOpen} onClick={onFixtures}>Fixtures</button>
+        )}
+        <button type="button" className="primary" onClick={onRefresh} disabled={syncing}>{syncing ? 'Syncing' : 'Refresh'}</button>
+      </div>
+    </header>
+  );
+}

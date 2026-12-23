@@ -32,6 +32,7 @@ fn db_batch(state: tauri::State<'_, Database>, statements: Vec<Statement>) -> Re
 pub fn run() {
     let credentials = Credentials::platform().expect("credential store could not start");
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .manage(credentials)
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
