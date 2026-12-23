@@ -1,0 +1,67 @@
+# Secret scan (blocks) and dependency audit (advisory only). All free.
+# From Agent Hub's devops/template/.github/workflows/security.yml, with pnpm in place of npm and no Python.
+name: Security
+
+# When checks run (checks-only-when-they-count.feature): once a pull request is ready, not on
+# drafts and not on pushes to release or hotfix branches. A push to main still runs them, so the
+# commit that's deployed is checked. A newer push to a pull request cancels the older run.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main, "release/**"]
+  schedule:
+    - cron: "17 9 * * 1" # Mondays, catches newly found vulnerabilities
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITLEAKS_VERSION: "8.30.1"
+  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+
+jobs:
+  secrets:
+    name: Secret scan (blocking)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Install gitleaks (pinned + checksum)
+        run: |
+          curl -sSfL -o gitleaks.tgz \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tgz" | sha256sum -c -
+          tar xzf gitleaks.tgz gitleaks
+          rm gitleaks.tgz
+
+      - name: Scan full history
+        run: ./gitleaks git --redact --verbose --no-banner --exit-code 1 .
+
+  dependencies:
+    name: Dependency audit (advisory)
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: pnpm audit
+        run: |
+          corepack enable
+          pnpm audit --audit-level=high --prod

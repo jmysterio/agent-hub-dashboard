@@ -1,0 +1,6 @@
+# Shell scripts and git hooks must keep LF line endings, even on Windows, or they won't run.
+*.sh        text eol=lf
+.githooks/* text eol=lf
+*.yml       text eol=lf
+# PowerShell scripts use Windows line endings.
+*.ps1       text eol=crlf

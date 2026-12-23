@@ -1,0 +1,15 @@
+#!/bin/sh
+# Scans staged changes for secrets (API keys, tokens, passwords) before each commit.
+# Uses gitleaks if it's installed. If not, prints a reminder and lets the commit through.
+# CI runs the same scan on every push either way.
+
+if command -v gitleaks >/dev/null 2>&1; then
+  if ! gitleaks git --pre-commit --staged --redact --no-banner; then
+    echo "pre-commit: gitleaks found a possible secret. Remove it from the staged changes." >&2
+    echo "If it's a false alarm, add the finding's fingerprint to .gitleaksignore." >&2
+    exit 1
+  fi
+else
+  echo "pre-commit: gitleaks not installed, skipping local secret scan (CI still runs it)." >&2
+fi
+exit 0

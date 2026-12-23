@@ -1,0 +1,44 @@
+# Version tags: when a release or hotfix pull request merges into main, this puts the next
+# dated tag on main: v2026.12.15 for the first one that day (Eastern time), then v2026.12.15b, c.
+# Script: .github/scripts/next-version-tag.sh (master copy in Agent Hub, devops/template/).
+# Nothing to set up: it uses GitHub's built-in token.
+name: Version tag
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+# One tag at a time, so two merges on the same day can't both take the same letter.
+concurrency:
+  group: version-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: Tag main
+    if: >-
+      github.event.pull_request.merged == true &&
+      (startsWith(github.head_ref, 'release/') || startsWith(github.head_ref, 'hotfix/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # to push the tag
+    steps:
+      # main as it was right after the merge, with every tag, so the script sees today's tags.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          fetch-depth: 0
+
+      - name: Make the tag
+        env:
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          tag="$(bash .github/scripts/next-version-tag.sh)"
+          git tag "$tag" "$MERGE_SHA"
+          git push origin "refs/tags/$tag"
+          echo "Tagged main as $tag (pull request #$PR_NUMBER)." | tee -a "$GITHUB_STEP_SUMMARY"

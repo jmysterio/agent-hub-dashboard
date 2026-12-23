@@ -1,0 +1,62 @@
+# Release gate: merges a feature PR into the release branch on its own when every
+# gate check passes, or leaves one comment saying what stopped it.
+# Rules: agents/release-manager.md in Agent Hub. Settings: .github/release-gate.json.
+# It never touches main: a release PR into main is always merged by hand, and a feature PR
+# into main only gets the gate's comment saying its base is wrong.
+name: Release gate
+
+on:
+  pull_request:
+    # Looks first_look_minutes after the PR opens, then again on every push
+    # ("synchronize"), so fixes pushed after a failed look get checked, and when a
+    # label comes off ("unlabeled"), so taking needs-approval off is looked at again. A draft is
+    # skipped until it's marked ready ("ready_for_review"), which is when its checks run.
+    types: [opened, reopened, synchronize, unlabeled, ready_for_review]
+    branches: ["release/**", main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Pull request number to check now
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  # Opens a bug issue for a red check.
+  issues: write
+  checks: read
+  actions: write
+
+concurrency:
+  group: release-gate-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Release gate
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (startsWith(github.head_ref, 'feature/') && !github.event.pull_request.draft)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      # The gate's script comes from the release branch, not from the PR being checked.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref || github.ref }}
+          persist-credentials: false
+
+      - name: Check the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # Optional: a read-only token for Dependabot alerts, which the built-in token can't read.
+          GATE_ALERTS_TOKEN: ${{ secrets.RELEASE_GATE_ALERTS_TOKEN }}
+          GATE_EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          script=.github/scripts/release-gate.sh
+          if [ ! -f "$script" ]; then
+            echo "The release gate isn't on this release branch yet. Nothing to do."
+            exit 0
+          fi
+          bash "$script" "$PR_NUMBER"
