@@ -121,6 +121,8 @@ In the app:
 - [ ] **Test connection** works again. **Remove token** empties Credential Manager's entry and the next sync fails with "GitHub did not accept the credential" rather than crashing.
 - [ ] **Back to fixture data** asks to confirm, then shows the made-up repositories again. Going **Use live data** a second time brings your repository list back.
 - [ ] With a classic token that has the `repo` scope, the panel warns that it can change repositories.
+- [ ] Create the token from the **token form** link in the Connection panel. The form opens with name `NEON-OPS read-only`, a 60-day expiry and exactly five permissions set to Read-only: Metadata, Contents, Pull requests, Issues, Actions. Resource owner is your account and Repository access is empty until you choose "Only select repositories". **Note anything that differs** (a missing or renamed permission, a different default), because the pre-filled link was built from GitHub's documentation and never opened with a real account.
+- [ ] After the first sync, open the **Repositories** panel. A repository with a "note from the last sync" says what GitHub refused. Write down the exact text. The one expected is "check runs: not readable with this token", followed by "CI state comes from workflow runs". If there is no note, check runs worked with your token. Either result is fine and useful to know.
 - [ ] After the first sync, press **Refresh**. It should finish much faster, because unchanged data comes back as "not modified".
 
 ## Report back

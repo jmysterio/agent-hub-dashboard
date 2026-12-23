@@ -140,7 +140,7 @@ export class GitHubClient {
     if (res.status === 429 || (res.status === 403 && (res.headers['x-ratelimit-remaining'] === '0' || /rate limit/i.test(message)))) {
       return new GitHubError('rate-limit', `GitHub rate limit reached: ${message}`, res.status, this.rateLimit.resetAt ?? undefined);
     }
-    if (res.status === 403) return new GitHubError('auth', `GitHub refused access: ${message}`, 403);
+    if (res.status === 403) return new GitHubError('forbidden', `GitHub refused access: ${message}`, 403);
     if (res.status >= 500) return new GitHubError('server', `GitHub had a problem (${res.status}): ${message}`, res.status);
     return new GitHubError('unexpected', `Unexpected response ${res.status}: ${message}`, res.status);
   }

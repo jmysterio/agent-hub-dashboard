@@ -7,7 +7,7 @@ NEON//OPS can read your real repositories instead of the made-up ones. It only e
 You need the **desktop app**. The browser build stays on fixtures: a web page cannot keep a token out of reach of other scripts.
 
 1. Click the **Fixture mode** chip in the top bar. The **Connection** panel opens.
-2. Make a **fine-grained** token on GitHub, with read-only access to just the repositories you want to watch. The panel lists the steps. Permissions, all **Read-only**: Metadata, Contents, Pull requests, Issues, Actions, Checks.
+2. Make a **fine-grained** token on GitHub, with read-only access to just the repositories you want to watch. The panel links to GitHub's token form, pre-filled (name, 60-day expiry, five permissions). Permissions, all **Read-only**: Metadata, Contents, Pull requests, Issues, Actions. GitHub cannot pre-fill the repository list, so you choose it. There is no Checks permission on personal fine-grained tokens (see below).
 3. Paste it and press **Save and test**. The field empties as soon as you press the button. The panel says who the token belongs to and when it expires.
 4. Press **Use live data** and confirm. The demo data is cleared from the app (your demo repository list is remembered). Add the repositories you want from the list under Repositories, or type `owner/name`.
 5. **Back to fixture data** undoes it. Your live repository list is remembered too.
@@ -35,7 +35,29 @@ A classic token also works, but classic tokens that can read private repositorie
 
 Every request is a GET. For each repository: the repository, branches, open and recently closed pull requests, their files, reviews and check runs, comments, issues, workflow runs, tags, and a handful of files (the story table (`docs/requirements/stories.md`) and feature files, `AGENT-HUB.md`, the `agents/` folder, the hub's adopter list). Two extras: `/user` for the connection test, and `/user/repos` for suggestions.
 
-The permission list above comes from GitHub's documentation for each route. It was **not** checked with a fine-grained token here. If a section of a repository shows a warning after syncing, the likeliest cause is a missing permission. Add it on GitHub and refresh.
+### Which permission each request needs
+
+Mapped from GitHub's own data (`github/docs`, `fine-grained-pat-permissions.json`), request by request:
+
+| Request | Permission |
+|---|---|
+| repository, tags, `/user/repos` | Metadata |
+| branches, file contents, compare | Contents |
+| pull requests, their files and reviews | Pull requests |
+| issues | Issues |
+| PR comments | Issues **or** Pull requests |
+| workflow runs | Actions |
+| `/user`, `/rate_limit` | none |
+| **check runs** | **not listed for fine-grained tokens** |
+
+Check runs are the one gap. GitHub's list has no Checks permission and no check-runs route for personal fine-grained tokens, so the app expects that a private repository may refuse them. I could not confirm what GitHub actually does, because the only credential here is the sandbox's own. So the app is built to cope either way:
+
+- A refusal on an optional request (issues, workflow runs, check runs, comments) is a **note** on that repository, not a failed sync. The Repositories panel shows it under the repository ("1 note from the last sync").
+- Per-pull-request requests are asked **once**. After a refusal the rest are skipped, instead of one refused call per pull request.
+- If check runs are refused, CI state is read from **workflow runs** on each pull request's head commit (the newest run of each workflow counts, so a re-run replaces the failure it retried). That only covers the latest 50 runs in the repository, so an older pull request may show no CI state. The note says so.
+- A refusal on a **required** request (the repository, branches, pull requests) fails that repository's sync and says which permissions to check. A credential GitHub rejects (401) or a rate limit stops the whole sync.
+
+Tests: `src/core/sync/permissions.test.ts`. I broke the fallback and the ask-once rule on purpose, and the tests failed each time.
 
 ## What it costs
 
@@ -53,7 +75,7 @@ So the first sync of a big repository is slow and a poll after that is fast and 
 
 On Linux, in this repository's tests and by hand:
 
-- 30 Rust tests (17 for the GitHub client and token rules, with a local server standing in for GitHub), 130 TypeScript tests, 34 Gherkin scenarios. Each guarantee above was broken on purpose once to confirm a test notices.
+- 30 Rust tests (17 for the GitHub client and token rules, with a local server standing in for GitHub), 140 TypeScript tests, 34 Gherkin scenarios. Each guarantee above was broken on purpose once to confirm a test notices.
 - The Rust client against the real api.github.com, no token sent by it: status 200, an ETag, a real 304 on the conditional request, list and file routes. `cargo test --lib live_smoke -- --ignored --nocapture`.
 - The real sync engine against real data, with the `gh` command line as the transport (so this run did not exercise the Rust client): the hub and a second repository synced with no warnings, 60 stories placed, a repeat sync fully cached.
 - The Windows-only code type-checks. `cargo check --lib --target x86_64-pc-windows-gnu`, run from Linux with the MinGW cross compiler, compiled `windows-native-keyring-store` (Credential Manager), `schannel` (Windows TLS) and `winreg` (Windows proxy settings) together with our code. That is a compile check on the GNU toolchain only: not MSVC, not linked, not run.

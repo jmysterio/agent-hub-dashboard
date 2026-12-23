@@ -90,6 +90,10 @@ pre { overflow: auto; max-height: 240px; font-size: 12px; }
 .repo .pick input:checked::after { content: ""; width: 4px; height: 7px; border: solid var(--bg); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
 .repo .name { font: 500 14px/1.2 var(--mono); }
 .repo .stats { grid-column: 1 / -1; font: 11.5px/1.5 var(--mono); color: var(--muted); }
+.repo .sync-notes { grid-column: 1 / -1; font: 11.5px/1.5 var(--mono); color: var(--amber); }
+.repo .sync-notes summary { cursor: pointer; }
+.repo .sync-notes ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); }
+.repo .sync-notes li { margin-bottom: 4px; }
 .rowtools { grid-column: 1 / -1; display: flex; gap: 12px; align-items: center; font: 11px/1 var(--mono); }
 .rowtools button, .addrepo button, .suggest button, .confirm button, .toggle, .fx button, .filters .clear, .more {
   font: 11.5px/1 var(--mono); color: var(--cyan); background: none; border: 1px solid var(--line); padding: 6px 8px; cursor: pointer;

@@ -37,6 +37,22 @@ export interface CollectContext {
   hub?: { latestTag: string | null; adopters: string[] | null };
 }
 
+const CI_FAILED = ['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure'];
+
+/** CI state from the workflow runs on one commit: the newest run of each workflow counts, a re-run replaces the failure it retried. */
+export function ciFromWorkflowRuns(runs: WorkflowRun[]): CiState {
+  const newest = new Map<string, WorkflowRun>();
+  for (const r of runs) {
+    const seen = newest.get(r.name);
+    if (!seen || r.id > seen.id) newest.set(r.name, r);
+  }
+  const latest = [...newest.values()];
+  if (!latest.length) return 'none';
+  if (latest.some((r) => r.status !== 'completed')) return 'pending';
+  return latest.some((r) => CI_FAILED.includes(r.conclusion ?? '')) ? 'failing' : 'passing';
+}
+
+
 /**
  * Reads one repository from GitHub (through the cached client) and normalizes it.
  * Hard failures (repository, branches, pull requests, stories) throw. Optional sections come back null with a warning.
@@ -47,12 +63,21 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
   const [owner, name] = fullName.split('/') as [string, string];
   const base = `/repos/${fullName}`;
   const warnings: string[] = [];
-  const optional = async <T>(label: string, run: () => Promise<T>): Promise<T | null> => {
+  // `group` names a request made once per pull request. If GitHub refuses it for lack of a permission, the app asks once,
+  // says so once, and skips the rest instead of repeating a refusal it already knows the answer to.
+  const refused = new Set<string>();
+  const optional = async <T>(label: string, run: () => Promise<T>, group?: string): Promise<T | null> => {
+    if (group && refused.has(group)) return null;
     try {
       return await run();
     } catch (error) {
-      // A rate limit or a lost network stops the whole sync: partial data from a dying connection is worse than none.
+      // A rate limit, a lost network or a credential GitHub rejects stops the whole sync: partial data from a dying connection is worse than none.
       if (error instanceof GitHubError && (error.kind === 'rate-limit' || error.kind === 'network' || error.kind === 'auth')) throw error;
+      if (error instanceof GitHubError && error.kind === 'forbidden') {
+        if (group) refused.add(group);
+        warnings.push(`${group ?? label}: not readable with this token (${error.message.replace(/^GitHub refused access: /, '')})`);
+        return null;
+      }
       warnings.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
       return null;
     }
@@ -213,19 +238,19 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
     let qa: PullRequest['qaState'] = 'none';
     let retryCap = false;
     if (p.state === 'open') {
-      const reviews = await optional(`reviews of #${p.number}`, () => client.getJson<{ state: string; user: { login: string } }[]>(id, 'pull-reviews', `${base}/pulls/${p.number}/reviews`));
+      const reviews = await optional(`reviews of #${p.number}`, () => client.getJson<{ state: string; user: { login: string } }[]>(id, 'pull-reviews', `${base}/pulls/${p.number}/reviews`), 'reviews');
       if (reviews) {
         const latest = new Map<string, string>();
         for (const r of reviews.body) latest.set(r.user.login, r.state);
         const states = [...latest.values()];
         review = states.includes('CHANGES_REQUESTED') ? 'changes-requested' : states.includes('APPROVED') ? 'approved' : 'none';
       }
-      const checks = await optional(`checks of #${p.number}`, () => client.getJson<{ check_runs: { status: string; conclusion: string | null }[] }>(id, 'check-runs', `${base}/commits/${p.head.sha}/check-runs`));
+      const checks = await optional(`check runs of #${p.number}`, () => client.getJson<{ check_runs: { status: string; conclusion: string | null }[] }>(id, 'check-runs', `${base}/commits/${p.head.sha}/check-runs`), 'check runs');
       if (checks && checks.body.check_runs.length) {
         const runs = checks.body.check_runs;
         ci = runs.some((r) => r.status !== 'completed') ? 'pending' : runs.some((r) => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(r.conclusion ?? '')) ? 'failing' : 'passing';
       }
-      const comments = await optional(`comments of #${p.number}`, () => client.getAll<{ body: string; created_at: string }>(id, 'pull-comments', `${base}/issues/${p.number}/comments`));
+      const comments = await optional(`comments of #${p.number}`, () => client.getAll<{ body: string; created_at: string }>(id, 'pull-comments', `${base}/issues/${p.number}/comments`), 'comments');
       if (comments) {
         qa = parseQaState(comments, p.head.sha);
         retryCap = hasRetryCapComment(comments);
@@ -263,6 +288,18 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
   const runs: WorkflowRun[] | null = runsRaw
     ? runsRaw.body.workflow_runs.map((r) => ({ repoId: id, id: r.id, name: r.name, headBranch: r.head_branch, headSha: r.head_sha, event: r.event, status: r.status, conclusion: r.conclusion, htmlUrl: r.html_url, createdAt: r.created_at, updatedAt: r.updated_at }))
     : null;
+
+  // Fine-grained personal tokens have no permission for check runs, so GitHub may refuse them. Then the CI lamp
+  // is read from workflow runs on each pull request's head commit, and the warning says so.
+  if (refused.has('check runs')) {
+    if (runs) {
+      const headOf = new Map(apiPulls.map((p) => [p.number, p.head.sha]));
+      for (const pr of pulls) if (pr.state === 'open') pr.ciState = ciFromWorkflowRuns(runs.filter((r) => r.headSha === headOf.get(pr.number)));
+      warnings.push('CI state comes from workflow runs instead of check runs. It only covers the latest 50 runs in the repository, so an older pull request can show no CI state.');
+    } else {
+      warnings.push('CI state is unavailable: neither check runs nor workflow runs are readable with this token.');
+    }
+  }
 
   const tagsRaw = await optional('tags', () => client.getAll<{ name: string; commit: { sha: string } }>(id, 'tags', `${base}/tags`));
   const observedAt = ctx.clock.now().toISOString();

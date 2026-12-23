@@ -98,6 +98,16 @@ export function ReposPanel({ dash, selected, expanded, onToggle, onSelect, onCle
                   </>
                 )}
               </div>
+              {!!r.sync?.warnings.length && (
+                <details className="sync-notes">
+                  <summary>{r.sync.warnings.length} {r.sync.warnings.length === 1 ? 'note' : 'notes'} from the last sync</summary>
+                  <ul>
+                    {r.sync.warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               <div className="rowtools">
                 <ExtLink href={r.htmlUrl}>GitHub</ExtLink>
                 {confirm === r.id ? (

@@ -15,7 +15,8 @@ export interface GitHubTransport {
   get(path: string, options?: { etag?: string }): Promise<GitHubResponse>;
 }
 
-export type FailureKind = 'network' | 'rate-limit' | 'auth' | 'not-found' | 'server' | 'unexpected';
+/** 'auth' = GitHub does not accept the credential (401). 'forbidden' = the credential is fine, but it may not read this (403, not a rate limit). */
+export type FailureKind = 'network' | 'rate-limit' | 'auth' | 'forbidden' | 'not-found' | 'server' | 'unexpected';
 
 export class GitHubError extends Error {
   constructor(

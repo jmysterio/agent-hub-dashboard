@@ -58,7 +58,7 @@ export class SyncService {
       await persistSnapshot(this.db, snapshot, this.clock, this.client.rateLimit);
       return { repoId, ok: true, requests: this.client.requests - before.requests, notModified: this.client.notModifiedCount - before.notModified };
     } catch (error) {
-      const e = error instanceof GitHubError ? { kind: error.kind, message: error.message } : { kind: 'unexpected', message: error instanceof Error ? error.message : String(error) };
+      const e = error instanceof GitHubError ? { kind: error.kind, message: error.kind === 'forbidden' ? `${error.message}. The token is valid, but it is missing a permission this needs or cannot reach this repository. Check its repository access and its Contents, Pull requests, Issues and Actions permissions.` : error.message } : { kind: 'unexpected', message: error instanceof Error ? error.message : String(error) };
       await recordSyncFailure(this.db, repoId, e, this.clock, this.client.rateLimit);
       return { repoId, ok: false, error: e, requests: this.client.requests - before.requests, notModified: this.client.notModifiedCount - before.notModified };
     }

@@ -61,7 +61,7 @@ pnpm test:features
 cd src-tauri && cargo test --lib
 ```
 
-- `pnpm test`: 130 tests in 10 files. Sync, parsers, attention rules, ops panels, the dashboard view model, the live runtime and mode switch, the Rust transport bridge, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove, token entry, switching to live and back).
+- `pnpm test`: 140 tests in 11 files. Sync, parsers, attention rules, ops panels, the dashboard view model, the live runtime and mode switch, the Rust transport bridge, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove, token entry, switching to live and back).
 - `pnpm test:features`: 34 Gherkin scenarios, 290 steps. These are the lifecycle rules.
 - `cargo test --lib`: 30 tests for the credential module (mock store), SQLite and the GitHub client (against a local server). One more, `live_smoke`, is marked ignored because it needs the network: `cargo test --lib live_smoke -- --ignored --nocapture`.
 

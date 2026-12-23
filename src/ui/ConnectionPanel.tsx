@@ -4,7 +4,21 @@ import { Lamp } from './Lamp';
 import { Panel } from './Panel';
 import { ExtLink } from './links';
 
-const TOKEN_PAGE = 'https://github.com/settings/personal-access-tokens/new';
+/**
+ * GitHub's own "new fine-grained token" form, pre-filled (documented query parameters): a name, a 60-day expiry
+ * and five read-only permissions. There is no parameter for repository access, so the person still chooses repositories.
+ * There is no Checks permission for personal fine-grained tokens, so none is asked for.
+ */
+export const TOKEN_PAGE = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({
+  name: 'NEON-OPS read-only',
+  description: 'Read-only token for the NEON//OPS dashboard. It never writes.',
+  expires_in: '60',
+  metadata: 'read',
+  contents: 'read',
+  pull_requests: 'read',
+  issues: 'read',
+  actions: 'read',
+}).toString()}`;
 
 interface Props {
   desktop: Desktop | null;
@@ -204,15 +218,15 @@ export function ConnectionPanel({ desktop, live, expanded, onToggle, onSwitch }:
             <h3>Make a read-only token</h3>
             <ol>
               <li>
-                Open <ExtLink href={TOKEN_PAGE}>GitHub’s new fine-grained token page</ExtLink>. Name it NEON//OPS and pick an expiry.
+                Open <ExtLink href={TOKEN_PAGE}>GitHub’s token form</ExtLink>. It arrives filled in: a name, a 60-day expiry, and Read-only access to Metadata, Contents, Pull requests, Issues and Actions.
               </li>
-              <li>Under Repository access choose “Only select repositories” and pick the ones you want to watch.</li>
-              <li>
-                Under Repository permissions set these to <b>Read-only</b>: Metadata, Contents, Pull requests, Issues, Actions and Checks. Leave everything else on “No access”.
-              </li>
-              <li>Generate the token, copy it, paste it here.</li>
+              <li>Resource owner: the account that owns the repositories. An organization’s repositories need that organization here, and it may have to approve the token.</li>
+              <li>Repository access: choose “Only select repositories” and pick the ones you want to watch. GitHub cannot fill this in for you.</li>
+              <li>Check that every permission says Read-only, then Generate token, copy it, and paste it here.</li>
             </ol>
-            <p className="hint">If a section shows a permission warning after syncing, that permission is missing. Add it to the token on GitHub; nothing here needs to change.</p>
+            <p className="hint">
+              If a repository shows notes after syncing, a permission is missing or GitHub refused something. Add the permission on GitHub; nothing here needs to change. Personal tokens have no permission for GitHub’s check runs, so when those are refused the app reads CI from workflow runs and says so.
+            </p>
           </div>
         </div>
       )}

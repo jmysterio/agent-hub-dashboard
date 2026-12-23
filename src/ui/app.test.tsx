@@ -169,6 +169,20 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     expect(screen.queryByText(/Sync failed for/)).toBeNull();
   });
 
+  it('shows what a sync could not read, under the repository it belongs to, so a missing permission is not silent', async () => {
+    const { db, open } = await fresh();
+    const user = await boot(open);
+    const repos = region('Repositories');
+    expect(within(repos).queryByText(/from the last sync/)).toBeNull(); // a clean sync says nothing
+    const notes = ['check runs: not readable with this token (Resource not accessible by personal access token)', 'CI state comes from workflow runs instead of check runs.'];
+    await db.batch([{ sql: "UPDATE sync_state SET warnings_json = ? WHERE repo_id = 'demo/orbit-watch'", params: [JSON.stringify(notes)] }]);
+    await user.click(within(repos).getByRole('checkbox', { name: 'Show demo/orbit-watch' })); // any change reloads the view from the database
+    const summary = await within(repos).findByText('2 notes from the last sync');
+    expect(summary.closest('li')!.textContent).toContain('orbit-watch');
+    for (const note of notes) expect(within(repos).getByText(note)).toBeTruthy();
+    expect(within(repos).getAllByText(/from the last sync/)).toHaveLength(1); // only the repository that has notes
+  });
+
   it('labels data stale when time passes, and when the network is offline', async () => {
     const { open } = await fresh();
     const user = await boot(open);
@@ -218,7 +232,8 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     await boot(open);
     const stage = region('Horizon').querySelector('.horizon-stage') as HTMLElement;
     expect(stage.dataset.mood).toBe('dusk');
-    expect(stage.dataset.webgl).toBe('off');
+    // The scene reports "no WebGL" from an effect, which React applies in a follow-up render. Wait for it instead of racing it.
+    await waitFor(() => expect(stage.dataset.webgl).toBe('off'));
     expect(stage.getAttribute('aria-label')).toContain('items need you');
     expect(region('Horizon').querySelector('canvas')).toBeNull();
   });
@@ -405,6 +420,21 @@ describe('Connection and live data', () => {
     await user.click(within(panel).getByRole('button', { name: 'Back to fixtures' }));
     await screen.findByText('Fixture mode', {}, { timeout: 15_000 });
     await waitFor(() => expect(within(region('Story lifecycle')).getByText('19 stories in 4 repositories')).toBeTruthy(), { timeout: 15_000 });
+  });
+
+  it('links to GitHub\'s own token form, pre-filled with read-only permissions and nothing that writes', async () => {
+    const { open } = await fresh();
+    const { desktop } = fakeDesktop();
+    const user = await bootWith(open, desktop);
+    const panel = await openConnection(user);
+    const href = within(panel).getByRole('link', { name: /token form/ }).getAttribute('href')!;
+    const url = new URL(href);
+    expect(url.origin + url.pathname).toBe('https://github.com/settings/personal-access-tokens/new');
+    const perms = Object.fromEntries([...url.searchParams].filter(([k]) => !['name', 'description', 'expires_in'].includes(k)));
+    expect(perms).toEqual({ metadata: 'read', contents: 'read', pull_requests: 'read', issues: 'read', actions: 'read' });
+    expect(Number(url.searchParams.get('expires_in'))).toBeGreaterThan(0); // a token that expires
+    expect(url.searchParams.get('name')!.length).toBeLessThanOrEqual(40); // GitHub's limit
+    expect(panel.textContent).not.toMatch(/\bChecks\b.*Read-only|Read-only.*\bChecks\b/);
   });
 
   it('removes the token on request and says what that means in live mode', async () => {
