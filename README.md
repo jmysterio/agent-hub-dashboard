@@ -33,6 +33,8 @@ pnpm install --frozen-lockfile
 pnpm dev            # browser, http://localhost:1420, fixture mode
 ```
 
+pnpm 10 prints a warning that esbuild's build script was skipped. That is expected. Nothing needs it, and a clean clone installs, tests and builds without it.
+
 The browser build keeps its database in IndexedDB, so panel state and cached data survive a reload. **Fixtures** in the top bar opens the fixture controls: simulate an API failure per repository, go offline, move the clock forward, merge a pull request upstream, reset.
 
 Desktop app. Linux needs the Tauri system packages first (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `build-essential`, `libssl-dev`, `libxdo-dev`). Windows needs Rust with the MSVC toolchain, Build Tools for Visual Studio and WebView2.
