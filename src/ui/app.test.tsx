@@ -7,12 +7,17 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { openSqlJs } from '../core/db/sqljs';
 import type { SqlDb } from '../core/db/sqldb';
 import { App } from './App';
+import { smoothPath } from './SpectrumPanel';
 
 const wasm = readFileSync(resolve(process.cwd(), 'node_modules/sql.js/dist/sql-wasm.wasm'));
 const wasmBinary = wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer;
 
 afterEach(cleanup);
-beforeAll(() => void openSqlJs({ wasmBinary }));
+beforeAll(() => {
+  // jsdom has no WebGL. Say so quietly, so the Horizon shows its plain fallback and the log stays clean.
+  HTMLCanvasElement.prototype.getContext = (() => null) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  return void openSqlJs({ wasmBinary });
+});
 
 /** A fresh in-memory database and the opener App takes. The same opener returns the same runtime, like a restart that keeps its data. */
 async function fresh(): Promise<{ db: SqlDb; open: () => Promise<SqlDb> }> {
@@ -202,6 +207,38 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     expect(await within(repos()).findByRole('alert')).toBeTruthy();
     await user.click(within(repos()).getByRole('button', { name: 'demo/clean-slate' }));
     await waitFor(() => expect(within(repos()).getByRole('checkbox', { name: 'Show demo/clean-slate' })).toBeTruthy());
+  });
+
+  it('shows the Horizon as a plain panel without WebGL, and its mood follows the attention count', async () => {
+    const { open } = await fresh();
+    await boot(open);
+    const stage = region('Horizon').querySelector('.horizon-stage') as HTMLElement;
+    expect(stage.dataset.mood).toBe('dusk');
+    expect(stage.dataset.webgl).toBe('off');
+    expect(stage.getAttribute('aria-label')).toContain('items need you');
+    expect(region('Horizon').querySelector('canvas')).toBeNull();
+  });
+
+  it('draws the lifecycle spectrum from the same counts the Kanban columns show', async () => {
+    const { open } = await fresh();
+    await boot(open);
+    const label = region('Lifecycle spectrum').querySelector('svg')!.getAttribute('aria-label')!;
+    const kanban = region('Story lifecycle');
+    for (const h of kanban.querySelectorAll('.col h3')) {
+      const name = h.firstChild!.textContent!.trim();
+      const n = h.querySelector('b')!.textContent!;
+      expect(label).toContain(`${name} ${n},`.replace(/,$/, ''));
+    }
+    expect(label).toContain('Unclassified 1');
+    expect(region('Lifecycle spectrum').querySelectorAll('.ridge').length).toBe(4); // one ridge per repository
+    expect(smoothPath([[0, 0]])).toBe('');
+    expect(smoothPath([[0, 10], [10, 0], [20, 10]])).toMatch(/^M0\.0 10\.0 C.* C.*$/);
+  });
+
+  it('shows the app clock in the header', async () => {
+    const { open } = await fresh();
+    await boot(open);
+    expect(screen.getByTitle(/Fixture clock/).textContent).toMatch(/^\d\d:\d\d UTC$/);
   });
 
   it('gives every lamp a text label, so nothing is colour only', async () => {

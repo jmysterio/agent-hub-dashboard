@@ -1,43 +1,89 @@
 import { STATUSES } from '../core/lifecycle/types';
 import type { Dashboard } from '../core/dashboard';
+import { repoName } from './format';
 import { Panel } from './Panel';
 
-const W = 560;
-const H = 170;
-const PAD = { l: 30, r: 24, t: 26, b: 34 };
+const W = 960;
+const H = 250;
+const PAD = { l: 120, r: 24, t: 20, b: 44 };
+const ROW_GAP = 30;
+const MAX_ROWS = 4;
 
-/** How many stories sit in each lifecycle state, drawn as a line. The numbers are the same ones the Kanban columns show. */
+type Pt = [number, number];
+
+/** Catmull-Rom through the points, as cubic Beziers: a smooth ridge, not a zigzag. */
+export function smoothPath(pts: Pt[]): string {
+  if (pts.length < 2) return '';
+  let d = `M${pts[0]![0].toFixed(1)} ${pts[0]![1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i]!;
+    const p1 = pts[i]!;
+    const p2 = pts[i + 1]!;
+    const p3 = pts[i + 2] ?? p2;
+    const c1: Pt = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2: Pt = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+}
+
+/**
+ * Wireframe terrain made of real counts. One ridge per repository, back to front; height is the number of stories in that
+ * lifecycle state. Closer ridges hide the ones behind them. The numbers under the axis are the totals the Kanban columns show.
+ */
 export function SpectrumPanel({ dash, expanded, onToggle }: { dash: Dashboard; expanded: boolean; onToggle: () => void }) {
-  const counts = STATUSES.map((s) => dash.statusCounts[s]);
-  const max = Math.max(1, ...counts, dash.statusCounts.Unclassified);
-  const x = (i: number) => PAD.l + (i * (W - PAD.l - PAD.r - 96)) / (STATUSES.length - 1);
-  const y = (n: number) => PAD.t + (H - PAD.t - PAD.b) * (1 - n / max);
-  const line = counts.map((n, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(n).toFixed(1)}`).join(' ');
-  const area = `${line} L${x(counts.length - 1).toFixed(1)} ${y(0)} L${x(0).toFixed(1)} ${y(0)} Z`;
-  const ux = W - PAD.r - 26;
-  const summary = [...STATUSES.map((s, i) => `${s} ${counts[i]}`), `Unclassified ${dash.statusCounts.Unclassified}`].join(', ');
+  const repos = dash.visibleIds.slice(0, MAX_ROWS);
+  const rows = repos.map((id) => {
+    const mine = dash.stories.filter((s) => s.repoId === id);
+    return { id, counts: STATUSES.map((st) => mine.filter((s) => s.status === st).length), unclassified: mine.filter((s) => s.status === null).length };
+  });
+  const totals = STATUSES.map((s) => dash.statusCounts[s]);
+  const peak = Math.max(1, ...rows.flatMap((r) => r.counts), ...rows.map((r) => r.unclassified));
+  const bottom = H - PAD.b;
+  const plotW = W - PAD.l - PAD.r - 130;
+  const unit = Math.max(5, Math.min(28, (bottom - PAD.t - (rows.length - 1) * ROW_GAP) / peak + 6));
+  const x = (i: number, depth: number) => PAD.l + depth * 7 + (i * plotW) / (STATUSES.length - 1);
+  const ux = W - PAD.r - 44;
+  const summary = [...STATUSES.map((s, i) => `${s} ${totals[i]}`), `Unclassified ${dash.statusCounts.Unclassified}`].join(', ');
+  const perRepo = rows.map((r) => `${repoName(r.id)}: ${r.counts.join(', ')}`).join('; ');
+
   return (
-    <Panel id="spectrum" title="Lifecycle spectrum" className="spectrum" expanded={expanded} onToggle={onToggle} meta="stories per state">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Stories per lifecycle state: ${summary}`} className="spectrum-svg">
+    <Panel id="spectrum" title="Lifecycle spectrum" className="spectrum wide" expanded={expanded} onToggle={onToggle} meta="one ridge per repository">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Stories per lifecycle state: ${summary}. By repository, in column order: ${perRepo}`} className="spectrum-svg">
         <title>{`Stories per lifecycle state: ${summary}`}</title>
-        {[0, 0.25, 0.5, 0.75, 1].map((f) => (
-          <line key={f} x1={PAD.l} x2={W - PAD.r} y1={y(max * f)} y2={y(max * f)} className="grid-line" />
+        {STATUSES.map((s, i) => (
+          <line key={s} x1={x(i, 0)} x2={x(i, rows.length ? rows.length - 1 : 0)} y1={bottom} y2={PAD.t + 4} className="grid-line" />
         ))}
-        <path d={area} className="area" />
-        <path d={line} className="halo" />
-        <path d={line} className="trace" />
-        {counts.map((n, i) => (
-          <g key={STATUSES[i]}>
-            <circle cx={x(i)} cy={y(n)} r="4.5" className="dot" />
-            <text x={x(i)} y={y(n) - 10} className="val" textAnchor="middle">{n}</text>
-            <text x={x(i)} y={H - 10} className="lab" textAnchor="middle">{STATUSES[i]}</text>
+        {rows.map((r, i) => {
+          const depth = rows.length - 1 - i; // first repo is furthest back
+          const base = bottom - depth * ROW_GAP;
+          const pts: Pt[] = r.counts.map((n, k) => [x(k, depth), base - n * unit]);
+          const ridge = smoothPath(pts);
+          const closed = `${ridge} L${x(STATUSES.length - 1, depth).toFixed(1)} ${base} L${x(0, depth).toFixed(1)} ${base} Z`;
+          const front = depth === 0;
+          return (
+            <g key={r.id} className={`ridge ${front ? 'front' : ''}`}>
+              <path d={closed} className="fill" />
+              <path d={ridge} className="halo" />
+              <path d={ridge} className="trace" />
+              {pts.map(([px, py], k) => (r.counts[k]! > 0 ? <circle key={k} cx={px} cy={py} r={front ? 3.2 : 2.2} className="dot" /> : null))}
+            </g>
+          );
+        })}
+        {rows.map((r, i) => {
+          const depth = rows.length - 1 - i;
+          return <text key={r.id} x={x(0, depth) - 12} y={bottom - depth * ROW_GAP + 3} className="rowname" textAnchor="end">{repoName(r.id)}</text>;
+        })}
+        {/* Unclassified is not a lifecycle state, so it sits apart as a hollow square at the front. */}
+        <rect x={ux - 4.5} y={bottom - dash.statusCounts.Unclassified * unit - 4.5} width="9" height="9" className="sq" />
+        {STATUSES.map((s, i) => (
+          <g key={s}>
+            <text x={x(i, 0)} y={H - 22} className="lab" textAnchor="middle">{s}</text>
+            <text x={x(i, 0)} y={H - 6} className="val" textAnchor="middle">{totals[i]}</text>
           </g>
         ))}
-        <g>
-          <rect x={ux - 4.5} y={y(dash.statusCounts.Unclassified) - 4.5} width="9" height="9" className="sq" />
-          <text x={ux} y={y(dash.statusCounts.Unclassified) - 10} className="val amber" textAnchor="middle">{dash.statusCounts.Unclassified}</text>
-          <text x={ux} y={H - 10} className="lab" textAnchor="middle">Unclassified</text>
-        </g>
+        <text x={ux} y={H - 22} className="lab" textAnchor="middle">Unclassified</text>
+        <text x={ux} y={H - 6} className="val amber" textAnchor="middle">{dash.statusCounts.Unclassified}</text>
       </svg>
     </Panel>
   );

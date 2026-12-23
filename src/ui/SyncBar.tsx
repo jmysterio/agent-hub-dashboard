@@ -42,6 +42,7 @@ export function SyncBar({ dash, syncing, now, fixtureMode, fixturesOpen, onFixtu
       </nav>
       <div className="sync" role="status" aria-live="polite">
         {fixtureMode && <span className="chip violet">Fixture mode</span>}
+        <time className="clock" dateTime={dash.generatedAt} title={fixtureMode ? 'Fixture clock. It starts on the demo date and runs in real time.' : 'Time now'}>{clockTime(dash.generatedAt)}</time>
         <Lamp kind={sum.lamp} label={sum.text} />
         <span className="sync-text">{sum.text}</span>
         {rate && <span className="rate">{rate}</span>}

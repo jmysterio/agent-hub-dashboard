@@ -4,7 +4,7 @@ import { Panel } from './Panel';
 
 export function EventsPanel({ dash, expanded, onToggle, now }: { dash: Dashboard; expanded: boolean; onToggle: () => void; now: Date }) {
   return (
-    <Panel id="events" title="Activity" className="events" expanded={expanded} onToggle={onToggle} meta={`${dash.events.length} recent changes the app noticed`}>
+    <Panel id="events" title="Activity" className="events wide" expanded={expanded} onToggle={onToggle} meta={`${dash.events.length} recent changes the app noticed`}>
       {dash.events.length === 0 ? (
         <p className="empty">No changes noticed yet. After the next sync, moved stories, merged pull requests and failed runs show here.</p>
       ) : (
