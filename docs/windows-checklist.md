@@ -36,7 +36,7 @@ cd ..
 - [ ] `pnpm typecheck` prints no errors.
 - [ ] `pnpm test` ends with all tests passed. Linux run: see the README for the current count.
 - [ ] `pnpm test:features` ends with all scenarios passed.
-- [ ] `cargo test --lib` ends with `test result: ok`. On Linux this was 10 passed. The credential tests use the mock store even on Windows, so they prove the logic only, not Credential Manager.
+- [ ] `cargo test --lib` ends with `test result: ok`. On Linux this was 30 passed and 1 ignored (the ignored one needs the network, see section 7). The credential tests use the mock store even on Windows, so they prove the logic only, not Credential Manager.
 
 ## 3. Build and launch the desktop app
 
@@ -95,6 +95,34 @@ pnpm tauri build
 - [ ] An NSIS installer appears under `src-tauri\target\release\bundle\nsis\`.
 - [ ] It installs, launches, and uninstalls cleanly.
 
+## 7. Live GitHub (needs a real token, so only you can run this)
+
+Read [live-github.md](live-github.md) first. Use a **fine-grained, read-only** token limited to one or two repositories. Never paste a token into a chat, an issue or this file.
+
+Network check, no token needed:
+
+```powershell
+cd src-tauri
+cargo test --lib live_smoke -- --ignored --nocapture
+cd ..
+```
+
+- [ ] It ends with `test result: ok. 1 passed` and prints a line starting `live smoke:` with `repo 200, conditional 304`. This proves the Rust client reaches api.github.com through Windows' own TLS (Schannel) and your proxy settings. If it says "The secure connection ... failed", a proxy or antivirus is inspecting traffic and its root certificate is not trusted by Windows. Report the exact message.
+
+In the app:
+
+- [ ] Click the **Fixture mode** chip in the top bar. The **Connection** panel opens and scrolls into view. The token field hides what you type.
+- [ ] Paste the token, press **Save and test**. The field empties at once. The panel says "Connected as <your GitHub login>." and shows the expiry date and requests left. A token you mistype says "GitHub does not accept this token."
+- [ ] **Use live data** unlocks only after a successful test. It asks you to confirm. After confirming, the top-bar chip reads **Live**, the Fixtures button is gone, and Repositories says "No repositories yet".
+- [ ] In Repositories, your repositories appear under "Your repositories on GitHub". Click one. It is added and syncs. Its stories, pull requests and runs match what github.com shows.
+- [ ] Type `owner/does-not-exist`. The panel says GitHub can't see it and nothing is added.
+- [ ] Close and restart the app. It starts in **Live** mode, with data on screen at once, and syncs without asking for the token again. (This proves the token persisted in Windows Credential Manager.)
+- [ ] Open Credential Manager, Windows Credentials. There is one entry for `neon-ops` / `github-token`. Nothing in `%APPDATA%\dev.neonops.console\neon-ops.db` contains the token (open it with any SQLite viewer and search for the first characters of your token).
+- [ ] **Test connection** works again. **Remove token** empties Credential Manager's entry and the next sync fails with "GitHub did not accept the credential" rather than crashing.
+- [ ] **Back to fixture data** asks to confirm, then shows the made-up repositories again. Going **Use live data** a second time brings your repository list back.
+- [ ] With a classic token that has the `repo` scope, the panel warns that it can change repositories.
+- [ ] After the first sync, press **Refresh**. It should finish much faster, because unchanged data comes back as "not modified".
+
 ## Report back
 
-Paste the output of sections 2 to 4, your answers for section 5, plus anything that did not match, into a new issue on `jmysterio/agent-hub-dashboard`.
+Paste the output of sections 2 to 4 and 7, your answers for sections 5 and 7, plus anything that did not match, into a new issue on `jmysterio/agent-hub-dashboard`.

@@ -23,13 +23,14 @@ interface Props {
   syncing: boolean;
   now: Date;
   fixtureMode: boolean;
+  onConnection: () => void;
   fixturesOpen: boolean;
   onFixtures: () => void;
   onRefresh: () => void;
   onAll: () => void;
 }
 
-export function SyncBar({ dash, syncing, now, fixtureMode, fixturesOpen, onFixtures, onRefresh, onAll }: Props) {
+export function SyncBar({ dash, syncing, now, fixtureMode, onConnection, fixturesOpen, onFixtures, onRefresh, onAll }: Props) {
   const sum = syncSummary(dash, syncing, now);
   const rate = rateLimitText(dash.rateLimit);
   return (
@@ -41,7 +42,9 @@ export function SyncBar({ dash, syncing, now, fixtureMode, fixturesOpen, onFixtu
         <span className={dash.mode === 'one' ? 'on' : ''} aria-current={dash.mode === 'one' ? 'true' : undefined}>1 repository</span>
       </nav>
       <div className="sync" role="status" aria-live="polite">
-        {fixtureMode && <span className="chip violet">Fixture mode</span>}
+        <button type="button" className={`chip ${fixtureMode ? 'violet' : 'teal'}`} onClick={onConnection} aria-label={fixtureMode ? 'Fixture mode. Open connection settings' : 'Live data. Open connection settings'}>
+          {fixtureMode ? 'Fixture mode' : 'Live'}
+        </button>
         <time className="clock" dateTime={dash.generatedAt} title={fixtureMode ? 'Fixture clock. It starts on the demo date and runs in real time.' : 'Time now'}>{clockTime(dash.generatedAt)}</time>
         <Lamp kind={sum.lamp} label={sum.text} />
         <span className="sync-text">{sum.text}</span>

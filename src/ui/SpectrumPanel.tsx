@@ -5,11 +5,17 @@ import { Panel } from './Panel';
 
 const W = 960;
 const H = 250;
-const PAD = { l: 120, r: 24, t: 20, b: 44 };
+const PAD = { l: 168, r: 24, t: 20, b: 44 };
 const ROW_GAP = 30;
 const MAX_ROWS = 4;
 
 type Pt = [number, number];
+
+/** Shortens a repository name to fit the gutter beside a ridge (mono text, about 6.9 units a character). */
+export function fitName(name: string, room: number): string {
+  const chars = Math.max(6, Math.floor(room / 6.9));
+  return name.length <= chars ? name : `${name.slice(0, chars - 1)}…`;
+}
 
 /** Catmull-Rom through the points, as cubic Beziers: a smooth ridge, not a zigzag. */
 export function smoothPath(pts: Pt[]): string {
@@ -72,7 +78,13 @@ export function SpectrumPanel({ dash, expanded, onToggle }: { dash: Dashboard; e
         })}
         {rows.map((r, i) => {
           const depth = rows.length - 1 - i;
-          return <text key={r.id} x={x(0, depth) - 12} y={bottom - depth * ROW_GAP + 3} className="rowname" textAnchor="end">{repoName(r.id)}</text>;
+          const gutter = x(0, depth) - 12;
+          return (
+            <text key={r.id} x={gutter} y={bottom - depth * ROW_GAP + 3} className="rowname" textAnchor="end">
+              <title>{r.id}</title>
+              {fitName(repoName(r.id), gutter - 6)}
+            </text>
+          );
         })}
         {/* Unclassified is not a lifecycle state, so it sits apart as a hollow square at the front. */}
         <rect x={ux - 4.5} y={bottom - dash.statusCounts.Unclassified * unit - 4.5} width="9" height="9" className="sq" />

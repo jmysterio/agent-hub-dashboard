@@ -1,11 +1,12 @@
-import type { Clock } from '../core/clock';
+import { systemClock, type Clock } from '../core/clock';
 import { migrate } from '../core/db/migrations';
 import type { SqlDb } from '../core/db/sqldb';
 import { loadDashboard, NO_FILTERS, DEFAULT_POLL_MS, type Dashboard, type StoryFilters } from '../core/dashboard';
 import { FixtureTransport } from '../core/github/fixture-transport';
+import type { GitHubTransport } from '../core/github/transport';
 import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
 import { SyncService, type SyncOutcome } from '../core/sync/service';
-import { loadRepositories, registerRepository, removeRepository } from '../core/sync/store';
+import { loadRepositories, parseRepoName, registerRepository, removeRepository } from '../core/sync/store';
 
 export interface UiState {
   /** Up to two repository ids. Empty means all. */
@@ -18,7 +19,7 @@ export interface UiState {
 
 export const DEFAULT_UI: UiState = {
   selected: [],
-  expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, pipeline: true, releases: true, agents: true, events: false, system: false },
+  expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, pipeline: true, releases: true, agents: true, connection: false, events: false, system: false },
   filters: NO_FILTERS,
   pollSeconds: DEFAULT_POLL_MS / 1000,
 };
@@ -46,13 +47,20 @@ export interface Runtime {
   service: SyncService;
   /** Only in fixture mode. */
   fixture: FixtureControls | null;
+  /** True when this build can reach GitHub (the desktop app). The browser build is fixture-only. */
+  canGoLive: boolean;
+  /**
+   * Changes the data source. Clears the cached data (it is only a copy of GitHub, or of the demo),
+   * remembers each mode's repository list, and resets the selection. The caller then builds a new runtime.
+   */
+  switchMode(next: 'fixture' | 'live'): Promise<void>;
   loadUi(): Promise<UiState>;
   saveUi(state: UiState): Promise<void>;
   dashboard(selected: string[], pollSeconds: number): Promise<Dashboard>;
   refresh(ids?: string[]): Promise<SyncOutcome[]>;
   addRepository(input: string): Promise<{ id: string }>;
   removeRepository(id: string): Promise<void>;
-  /** Repos GitHub would offer that are not registered yet. Fixture mode lists the demo world; live discovery needs the credential. */
+  /** Repositories not added yet: the demo world in fixture mode, the ones the token can see in live mode. Never throws. */
   discover(): Promise<string[]>;
   persistClock(): Promise<void>;
   /** Deletes every stored row (registry, cache, UI state). The next start seeds the demo repositories again. */
@@ -77,28 +85,51 @@ const setMeta = (db: SqlDb, key: string, value: string, now: Date) =>
 
 export interface RuntimeOptions {
   db: SqlDb;
+  /** The desktop app passes the Rust-backed transport. Without it, only fixture mode exists. */
+  liveTransport?: GitHubTransport;
   /** Tests pass a clock; the app builds a FixtureClock. */
   clock?: Clock;
   realNow?: () => number;
 }
 
+const metaSql = 'INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at';
+
+/** Plain words for the one request that decides whether a repository can be added in live mode. */
+function explainProbe(status: number, body: unknown, rateRemaining: string | undefined, fullName: string): string | null {
+  if (status >= 200 && status < 300) return null;
+  const said = typeof (body as { message?: unknown })?.message === 'string' ? (body as { message: string }).message : '';
+  if (status === 404) return `GitHub can't see ${fullName} with this token. Check the spelling, and that the token is allowed to read it.`;
+  if (status === 401) return 'GitHub does not accept the stored token. Open Connection and replace it.';
+  if (status === 429 || (status === 403 && (rateRemaining === '0' || /rate limit/i.test(said)))) return "GitHub's request limit is used up for now. Try again after it resets.";
+  if (status === 403) return `GitHub refused the request${said ? `: ${said}` : ''}. The token may lack permission for ${fullName}.`;
+  return `GitHub answered ${status}${said ? `: ${said}` : ''}.`;
+}
+
 /**
- * Builds the running app around a database. Fixture mode is the only mode in this build:
- * there is no credential, no network, and no live transport.
+ * Builds the running app around a database. Two modes share one set of tables:
+ * fixture mode (made-up GitHub, a fixture clock) and live mode (the desktop app's Rust transport, the real clock).
+ * The mode is a setting in app_meta. The credential is never in the database.
  */
-export async function createRuntime({ db, clock: given, realNow }: RuntimeOptions): Promise<Runtime> {
+export async function createRuntime({ db, liveTransport, clock: given, realNow }: RuntimeOptions): Promise<Runtime> {
   await migrate(db);
   const nowReal = realNow ?? (() => Date.now());
+  const mode: 'fixture' | 'live' = (await meta(db, 'data-mode')) === 'live' && liveTransport ? 'live' : 'fixture';
+
   const saved = await meta(db, 'fixture-clock');
   const anchor = saved ? (JSON.parse(saved) as { fixtureMs: number; realMs: number }) : { fixtureMs: new Date(DEMO_NOW).getTime(), realMs: nowReal() };
-  const clock = given ?? new FixtureClock(anchor.fixtureMs + (saved ? nowReal() - anchor.realMs : 0), nowReal(), realNow);
-  const transport = new FixtureTransport(demoWorld(), clock);
+  const clock = given ?? (mode === 'live' ? systemClock : new FixtureClock(anchor.fixtureMs + (saved ? nowReal() - anchor.realMs : 0), nowReal(), realNow));
+  const fixtureTransport = mode === 'fixture' ? new FixtureTransport(demoWorld(), clock) : null;
+  const transport: GitHubTransport = mode === 'live' ? liveTransport! : fixtureTransport!;
   const service = new SyncService({ db, transport, clock });
 
-  // First run: register the demo repositories. After that the registry is the user's.
-  if (!(await meta(db, 'seeded'))) {
-    for (const r of transport.world.repos) await registerRepository(db, r.fullName, clock);
-    await setMeta(db, 'seeded', '1', clock.now());
+  // First run in a mode: restore the list this mode had, or (fixture only) register the demo repositories.
+  // After that the registry is the user's.
+  const seedKey = mode === 'live' ? 'seeded-live' : 'seeded';
+  if (!(await meta(db, seedKey))) {
+    const remembered = await meta(db, `repos:${mode}`);
+    const wanted = remembered ? (JSON.parse(remembered) as string[]) : (fixtureTransport?.world.repos.map((r) => r.fullName) ?? []);
+    for (const name of wanted) await registerRepository(db, name, clock);
+    await setMeta(db, seedKey, '1', clock.now());
   }
 
   const fixtureClock = clock instanceof FixtureClock ? clock : null;
@@ -108,20 +139,21 @@ export async function createRuntime({ db, clock: given, realNow }: RuntimeOption
   };
 
   const runtime: Runtime = {
-    db, clock, service, mode: 'fixture',
-    fixture: {
-      transport,
+    db, clock, service, mode,
+    canGoLive: !!liveTransport,
+    fixture: !fixtureTransport ? null : {
+      transport: fixtureTransport,
       advanceClock: async (ms) => {
         await advanceClock(ms);
         await runtime.persistClock();
       },
-      setOffline: (on) => void (transport.offline = on),
-      failRepo: (name, on) => (on ? transport.failRepo(name, { kind: 'server', message: 'Server Error (fixture)' }) : void transport.failures.delete(name.toLowerCase())),
-      isFailing: (name) => transport.failures.has(name.toLowerCase()),
-      isOffline: () => transport.offline,
-      clearFailures: () => transport.clearFailures(),
+      setOffline: (on) => void (fixtureTransport.offline = on),
+      failRepo: (name, on) => (on ? fixtureTransport.failRepo(name, { kind: 'server', message: 'Server Error (fixture)' }) : void fixtureTransport.failures.delete(name.toLowerCase())),
+      isFailing: (name) => fixtureTransport.failures.has(name.toLowerCase()),
+      isOffline: () => fixtureTransport.offline,
+      clearFailures: () => fixtureTransport.clearFailures(),
       mergeDemoPullRequest: () => {
-        const repo = transport.world.repos.find((r) => r.fullName === 'demo/orbit-watch');
+        const repo = fixtureTransport.world.repos.find((r) => r.fullName === 'demo/orbit-watch');
         const pr = repo?.pulls.find((p) => p.number === 21 && p.state === 'open');
         if (!pr) return false;
         const at = clock.now().toISOString();
@@ -143,6 +175,14 @@ export async function createRuntime({ db, clock: given, realNow }: RuntimeOption
     dashboard: (selected, pollSeconds) => loadDashboard(db, selected, clock, pollSeconds * 1000),
     refresh: (ids) => service.syncAll(ids),
     async addRepository(input) {
+      const parsed = parseRepoName(input);
+      if (mode === 'live' && parsed) {
+        // Ask GitHub first: a repository it cannot show us should not become a permanently failing row.
+        const fullName = `${parsed.owner}/${parsed.name}`;
+        const res = await transport.get(`/repos/${parsed.owner}/${parsed.name}`);
+        const problem = explainProbe(res.status, res.body, res.headers['x-ratelimit-remaining'], fullName);
+        if (problem) throw new Error(problem);
+      }
       const repo = await registerRepository(db, input, clock);
       await service.syncRepo(repo.id);
       return { id: repo.id };
@@ -150,14 +190,38 @@ export async function createRuntime({ db, clock: given, realNow }: RuntimeOption
     removeRepository: (id) => removeRepository(db, id),
     async discover() {
       const have = new Set((await loadRepositories(db)).map((r) => r.id));
-      return transport.world.repos.map((r) => r.fullName).filter((n) => !have.has(n.toLowerCase()));
+      if (fixtureTransport) return fixtureTransport.world.repos.map((r) => r.fullName).filter((n) => !have.has(n.toLowerCase()));
+      try {
+        const res = await transport.get('/user/repos?per_page=100&sort=pushed');
+        if (res.status !== 200 || !Array.isArray(res.body)) return [];
+        const found = (res.body as { full_name?: unknown }[]).map((r) => r.full_name).filter((n): n is string => typeof n === 'string');
+        return found.filter((n) => !have.has(n.toLowerCase())).slice(0, 12);
+      } catch {
+        return []; // a convenience, never an error
+      }
+    },
+    async switchMode(next) {
+      if (next === mode) return;
+      if (next === 'live' && !liveTransport) throw new Error('Live data needs the desktop app.');
+      const now = clock.now();
+      const names = (await loadRepositories(db)).map((r) => r.fullName);
+      const ui = await runtime.loadUi();
+      const tables = await db.select<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'app_meta'");
+      // One atomic step: the old mode's data goes, its repository list is remembered, the new mode starts clean.
+      await db.batch([
+        ...tables.map((t) => ({ sql: `DELETE FROM "${t.name}"` })),
+        { sql: metaSql, params: [`repos:${mode}`, JSON.stringify(names), now.toISOString()] },
+        { sql: 'DELETE FROM app_meta WHERE key = ?', params: [next === 'live' ? 'seeded-live' : 'seeded'] },
+        { sql: metaSql, params: ['data-mode', next, now.toISOString()] },
+        { sql: metaSql, params: ['ui-state', JSON.stringify({ ...ui, selected: [], filters: NO_FILTERS }), now.toISOString()] },
+      ]);
     },
     async resetData() {
       const tables = await db.select<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
       await db.batch(tables.map((t) => ({ sql: `DELETE FROM "${t.name}"` })));
     },
     async persistClock() {
-      if (!fixtureClock) return;
+      if (!fixtureClock || mode !== 'fixture') return;
       await setMeta(db, 'fixture-clock', JSON.stringify({ fixtureMs: fixtureClock.now().getTime(), realMs: nowReal() }), clock.now());
     },
   };

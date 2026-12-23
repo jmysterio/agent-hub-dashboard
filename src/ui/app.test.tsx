@@ -6,8 +6,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { openSqlJs } from '../core/db/sqljs';
 import type { SqlDb } from '../core/db/sqldb';
+import { fixedClock } from '../core/clock';
+import { FixtureTransport } from '../core/github/fixture-transport';
+import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
+import type { ConnectionReport, Desktop } from '../app/platform';
 import { App } from './App';
-import { smoothPath } from './SpectrumPanel';
+import { fitName, smoothPath } from './SpectrumPanel';
 
 const wasm = readFileSync(resolve(process.cwd(), 'node_modules/sql.js/dist/sql-wasm.wasm'));
 const wasmBinary = wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength) as ArrayBuffer;
@@ -262,5 +266,180 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     const lamps = [...document.querySelectorAll('.lamp')];
     expect(lamps.length).toBeGreaterThan(20);
     for (const l of lamps) expect(l.getAttribute('aria-label')?.length).toBeGreaterThan(1);
+  });
+});
+
+
+/** A stand-in for the desktop bridge: a token store in memory and the made-up GitHub as the "live" transport. */
+function fakeDesktop(options: { secure?: boolean; classicWrite?: boolean } = {}) {
+  let token: string | null = null;
+  const world = new FixtureTransport(demoWorld(), fixedClock(DEMO_NOW));
+  const sent: string[] = [];
+  const status = () => ({ store: options.secure === false ? 'in-memory (not secure, development only)' : 'Windows Credential Manager', secure: options.secure !== false, token_present: token !== null });
+  const desktop: Desktop = {
+    credentials: {
+      status: async () => status(),
+      setToken: async (t) => {
+        sent.push(t);
+        if (t.trim().length < 20) throw 'That does not look like a GitHub token. Tokens are 20 to 255 characters.';
+        token = t.trim();
+        return status();
+      },
+      clearToken: async () => {
+        token = null;
+        return status();
+      },
+      check: async (): Promise<ConnectionReport> => {
+        const base = { token_present: token !== null, status: null, login: null, classic_scopes: null, can_write: false, expires: null, rate_remaining: null };
+        if (token === null) return { ...base, ok: false, message: 'No token is stored.' };
+        if (!token.startsWith('good')) return { ...base, ok: false, status: 401, message: 'GitHub does not accept this token. It may be mistyped, expired or revoked.' };
+        return { ...base, ok: true, status: 200, login: 'tester', expires: '2027-03-01 00:00:00 UTC', rate_remaining: 4990, can_write: !!options.classicWrite, classic_scopes: options.classicWrite ? ['repo'] : null, message: 'Connected as tester.' };
+      },
+    },
+    transport: { mode: 'live', get: (path, o) => world.get(path, o) },
+  };
+  return { desktop, sent, token: () => token };
+}
+
+async function bootWith(open: () => Promise<SqlDb>, desktop: Desktop | null) {
+  const user = userEvent.setup();
+  render(<App open={open} desktop={desktop} />);
+  await screen.findByRole('region', { name: 'Attention required' }, { timeout: 10_000 });
+  await waitFor(() => expect(screen.getByText(/Synced (just now|\d+ min ago)/)).toBeTruthy(), { timeout: 15_000 });
+  return user;
+}
+const openConnection = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: /Open connection settings/ }));
+  return region('Connection');
+};
+const GOOD = 'good_fake_token_for_tests_0123456789';
+
+describe('Connection and live data', () => {
+  it('in a browser, says why live needs the desktop app and offers no token field', async () => {
+    const { open } = await fresh();
+    const user = await bootWith(open, null);
+    const panel = await openConnection(user);
+    expect(within(panel).getByText(/needs the/i)).toBeTruthy();
+    expect(within(panel).getByText('desktop app')).toBeTruthy();
+    expect(panel.querySelector('input')).toBeNull();
+    expect(within(panel).queryByText('Use live data')).toBeNull();
+  });
+
+  it('takes a token without ever showing it back, tests it, and only then offers live data', async () => {
+    const { open } = await fresh();
+    const { desktop, sent, token } = fakeDesktop();
+    const user = await bootWith(open, desktop);
+    const panel = await openConnection(user);
+
+    const field = within(panel).getByLabelText('GitHub token') as HTMLInputElement;
+    expect(field.type).toBe('password');
+    expect(field.autocomplete).toBe('off');
+    expect((within(panel).getByRole('button', { name: 'Use live data' }) as HTMLButtonElement).disabled).toBe(true);
+
+    // A token that cannot be one is refused by Rust; the message shows, the field is emptied, nothing is stored.
+    await user.type(field, 'short');
+    await user.click(within(panel).getByRole('button', { name: 'Save and test' }));
+    expect((await within(panel).findByRole('alert')).textContent).toMatch(/does not look like a GitHub token/);
+    expect(field.value).toBe('');
+    expect(token()).toBeNull();
+
+    // A token GitHub rejects is stored but not usable: no live data yet.
+    await user.type(field, 'bad_fake_token_for_tests_0123456789');
+    await user.click(within(panel).getByRole('button', { name: 'Save and test' }));
+    await within(panel).findByText(/does not accept this token/);
+    expect((within(panel).getByRole('button', { name: 'Use live data' }) as HTMLButtonElement).disabled).toBe(true);
+
+    // A good one connects.
+    await user.type(within(panel).getByLabelText('Replace the token'), GOOD);
+    await user.click(within(panel).getByRole('button', { name: 'Save and test' }));
+    await within(panel).findByText('Connected as tester.');
+    expect(within(panel).getByText('2027-03-01 00:00:00 UTC')).toBeTruthy();
+    expect((within(panel).getByRole('button', { name: 'Use live data' }) as HTMLButtonElement).disabled).toBe(false);
+
+    // The token went to the bridge and is nowhere on the page.
+    expect(sent).toContain(GOOD);
+    expect(document.body.innerHTML).not.toContain(GOOD);
+    expect((within(panel).getByLabelText('Replace the token') as HTMLInputElement).value).toBe('');
+  });
+
+  it('switches to live data, starts empty, adds a repository GitHub can see, and goes back', async () => {
+    const { open } = await fresh();
+    const { desktop } = fakeDesktop();
+    const user = await bootWith(open, desktop);
+    expect(screen.getByText('Fixture mode')).toBeTruthy();
+    expect(within(region('Story lifecycle')).getByText('19 stories in 4 repositories')).toBeTruthy();
+
+    let panel = await openConnection(user);
+    await user.type(within(panel).getByLabelText('GitHub token'), GOOD);
+    await user.click(within(panel).getByRole('button', { name: 'Save and test' }));
+    await within(panel).findByText('Connected as tester.');
+    await user.click(within(panel).getByRole('button', { name: 'Use live data' }));
+    expect(within(panel).getByRole('alertdialog').textContent).toMatch(/Nothing on GitHub changes/);
+    await user.click(within(panel).getByRole('button', { name: 'Switch to live data' }));
+
+    // Rebuilt in live mode: no fixtures, no invented data, honest empty states.
+    await screen.findByRole('button', { name: /Live data. Open connection settings/ }, { timeout: 15_000 });
+    expect(screen.queryByText('Fixtures')).toBeNull();
+    expect(screen.queryByText('Fixture mode')).toBeNull();
+    expect(within(region('Repositories')).getByText(/No repositories yet/)).toBeTruthy();
+    expect(within(region('Attention required')).getByText(/No repositories are being watched yet/)).toBeTruthy();
+    expect(within(region('Horizon')).getByText('Nothing watched yet')).toBeTruthy();
+
+    // A repository GitHub cannot see is not added.
+    const add = within(region('Repositories')).getByLabelText(/Add a repository/);
+    await user.type(add, 'demo/not-a-real-one');
+    await user.click(within(region('Repositories')).getByRole('button', { name: 'Add' }));
+    expect((await within(region('Repositories')).findByRole('alert')).textContent).toMatch(/can.t see demo\/not-a-real-one/);
+
+    // One it can see is added and synced.
+    await user.clear(add);
+    await user.type(add, 'demo/weather-loom');
+    await user.click(within(region('Repositories')).getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(within(region('Story lifecycle')).getByText('6 stories in 1 repository')).toBeTruthy(), { timeout: 15_000 });
+    expect(within(region('Repositories')).queryByText(/No repositories yet/)).toBeNull();
+
+    // And back: the demo list returns, the live list is remembered.
+    panel = region('Connection');
+    await user.click(screen.getByRole('button', { name: /Live data. Open connection settings/ }));
+    await user.click(within(panel).getByRole('button', { name: 'Back to fixture data' }));
+    await user.click(within(panel).getByRole('button', { name: 'Back to fixtures' }));
+    await screen.findByText('Fixture mode', {}, { timeout: 15_000 });
+    await waitFor(() => expect(within(region('Story lifecycle')).getByText('19 stories in 4 repositories')).toBeTruthy(), { timeout: 15_000 });
+  });
+
+  it('removes the token on request and says what that means in live mode', async () => {
+    const { open } = await fresh();
+    const { desktop, token } = fakeDesktop();
+    const user = await bootWith(open, desktop);
+    const panel = await openConnection(user);
+    await user.type(within(panel).getByLabelText('GitHub token'), GOOD);
+    await user.click(within(panel).getByRole('button', { name: 'Save and test' }));
+    await within(panel).findByText('Connected as tester.');
+    await user.click(within(panel).getByRole('button', { name: 'Remove token' }));
+    await waitFor(() => expect(token()).toBeNull());
+    expect(within(panel).queryByRole('button', { name: 'Remove token' })).toBeNull();
+    expect(within(panel).getByLabelText('GitHub token')).toBeTruthy(); // back to "add a token"
+  });
+
+  it('warns when the token is a classic one that could write, and when the store is not secure', async () => {
+    const { open } = await fresh();
+    const { desktop } = fakeDesktop({ classicWrite: true, secure: false });
+    const user = await bootWith(open, desktop);
+    const panel = await openConnection(user);
+    expect(within(panel).getByText(/keeps the token in memory only/)).toBeTruthy();
+    await user.type(within(panel).getByLabelText('GitHub token'), GOOD);
+    await user.click(within(panel).getByRole('button', { name: 'Save and test' }));
+    expect((await within(panel).findByText(/classic token that can change your repositories/)).textContent).toMatch(/NEON\/\/OPS never writes/);
+  });
+});
+
+describe('spectrum row names', () => {
+  it('keep short names whole and shorten long real-world ones to the room they have', () => {
+    expect(fitName('orbit-watch', 108)).toBe('orbit-watch');
+    expect(fitName('agent-hub-dashboard', 150)).toBe('agent-hub-dashboard');
+    const cut = fitName('a-very-long-repository-name-from-a-real-organisation', 108);
+    expect(cut.endsWith('…')).toBe(true);
+    expect(cut.length).toBeLessThanOrEqual(Math.floor(108 / 6.9));
+    expect(fitName('x'.repeat(40), 10).length).toBeGreaterThanOrEqual(6); // never collapses to nothing
   });
 });

@@ -1,7 +1,9 @@
 import type { SqlDb, SqlValue, Statement } from '../core/db/sqldb';
 import { openSqlJs } from '../core/db/sqljs';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
+import type { GitHubTransport } from '../core/github/transport';
 import { clearBytes, loadBytes, saveBytes } from './idb';
+import { TauriTransport } from './githubTransport';
 
 export function isTauri(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
@@ -53,7 +55,51 @@ export interface SelfTestReport {
   steps: { name: string; ok: boolean; detail: string }[];
 }
 
-/** Native credential access. Neither call can return the secret. Browser builds have no native store. */
+/** What the Connection panel shows about a token. It never contains the token. */
+export interface ConnectionReport {
+  token_present: boolean;
+  ok: boolean;
+  status: number | null;
+  login: string | null;
+  classic_scopes: string[] | null;
+  can_write: boolean;
+  expires: string | null;
+  rate_remaining: number | null;
+  message: string;
+}
+
+/** Everything only the desktop app can do. The browser build has none of it. */
+export interface Desktop {
+  credentials: {
+    status(): Promise<CredentialStatus>;
+    /** Sends the token to Rust and nowhere else. Resolves with the new status, never the token. */
+    setToken(token: string): Promise<CredentialStatus>;
+    clearToken(): Promise<CredentialStatus>;
+    /** Asks GitHub who the stored token belongs to. */
+    check(): Promise<ConnectionReport>;
+  };
+  transport: GitHubTransport;
+}
+
+/** The desktop bundle, or null in a browser. */
+export function makeDesktop(): Desktop | null {
+  if (!isTauri()) return null;
+  const invoke = async <T,>(command: string, args?: Record<string, unknown>): Promise<T> => {
+    const { invoke: call } = await import('@tauri-apps/api/core');
+    return call<T>(command, args);
+  };
+  return {
+    credentials: {
+      status: () => invoke<CredentialStatus>('credential_status'),
+      setToken: (token) => invoke<CredentialStatus>('credential_set_token', { token }),
+      clearToken: () => invoke<CredentialStatus>('credential_clear_token'),
+      check: () => invoke<ConnectionReport>('github_check'),
+    },
+    transport: new TauriTransport(invoke),
+  };
+}
+
+/** Native credential access for the System check. Neither call can return the secret. Browser builds have no native store. */
 export const credentials = {
   async status(): Promise<CredentialStatus | null> {
     if (!isTauri()) return null;

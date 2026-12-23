@@ -33,7 +33,9 @@ export function AttentionPanel({ dash, expanded, onToggle, now }: { dash: Dashbo
       meta={oldest ? `Oldest ${ageLabel(oldest, now)}` : undefined}
     >
       {items.length === 0 ? (
-        <p className="empty">Nothing needs you right now. When a pull request, issue or run needs a human, it lands here.</p>
+        <p className="empty">
+          {dash.repos.length === 0 ? 'No repositories are being watched yet. Add one under Repositories, and anything that needs you will land here.' : 'Nothing needs you right now. When a pull request, issue or run needs a human, it lands here.'}
+        </p>
       ) : (
         <ol className="items scroll" aria-label="Items that need you">
           {items.map((item) => (

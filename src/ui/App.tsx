@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { openAppDatabase } from '../app/platform';
+import { makeDesktop, openAppDatabase, type Desktop } from '../app/platform';
 import { createRuntime, DEFAULT_UI, type Runtime, type UiState } from '../app/runtime';
 import type { Dashboard } from '../core/dashboard';
 import type { SqlDb } from '../core/db/sqldb';
 import { parseRepoName } from '../core/sync/store';
 import { AttentionPanel } from './AttentionPanel';
+import { ConnectionPanel } from './ConnectionPanel';
 import { EventsPanel } from './EventsPanel';
 import { FixtureDrawer } from './FixtureDrawer';
 import { HorizonPanel } from './Horizon';
@@ -17,18 +18,29 @@ import { SpectrumPanel } from './SpectrumPanel';
 import { SyncBar } from './SyncBar';
 import { SystemCheck } from './SystemCheck';
 
+const databases = new WeakMap<() => Promise<SqlDb>, Promise<SqlDb>>();
 const booted = new WeakMap<() => Promise<SqlDb>, Promise<Runtime>>();
-/** One runtime per opener, so React's double mount in development does not open the database twice. */
-function boot(open: () => Promise<SqlDb>): Promise<Runtime> {
+/**
+ * One database and one runtime per opener, so React's double mount in development does not open the database twice.
+ * The database stays open across a mode switch (it may hold a write the browser has not flushed yet); only the runtime is rebuilt.
+ */
+function boot(open: () => Promise<SqlDb>, desktop: Desktop | null): Promise<Runtime> {
+  let db = databases.get(open);
+  if (!db) {
+    db = open();
+    databases.set(open, db);
+  }
   let p = booted.get(open);
   if (!p) {
-    p = open().then((db) => createRuntime({ db }));
+    p = db.then((d) => createRuntime({ db: d, liveTransport: desktop?.transport }));
     booted.set(open, p);
   }
   return p;
 }
 
-export function App({ open = openAppDatabase }: { open?: () => Promise<SqlDb> }) {
+export function App({ open = openAppDatabase, desktop: given }: { open?: () => Promise<SqlDb>; /** Tests pass a fake. Left out, the desktop app uses its Rust bridge and a browser gets none. */ desktop?: Desktop | null }) {
+  const desktop = useMemo(() => (given !== undefined ? given : makeDesktop()), [given]);
+  const [epoch, setEpoch] = useState(0);
   const [rt, setRt] = useState<Runtime | null>(null);
   const [ui, setUi] = useState<UiState>(DEFAULT_UI);
   const [dash, setDash] = useState<Dashboard | null>(null);
@@ -63,7 +75,7 @@ export function App({ open = openAppDatabase }: { open?: () => Promise<SqlDb> })
     let cancelled = false;
     void (async () => {
       try {
-        const runtime = await boot(open);
+        const runtime = await boot(open, desktop);
         const state = await runtime.loadUi();
         const d = await runtime.dashboard(state.selected, state.pollSeconds);
         if (cancelled) return;
@@ -83,7 +95,7 @@ export function App({ open = openAppDatabase }: { open?: () => Promise<SqlDb> })
       }
     })();
     return () => void (cancelled = true);
-  }, [open]);
+  }, [open, desktop, epoch]);
 
   // Poll GitHub on the saved interval, and re-read the local database every 30 s so ages and stale flags keep moving.
   useEffect(() => {
@@ -111,6 +123,20 @@ export function App({ open = openAppDatabase }: { open?: () => Promise<SqlDb> })
 
   const now = useMemo(() => (dash ? new Date(dash.generatedAt) : new Date()), [dash]);
 
+  /** Switches the data source, then builds a fresh runtime from the same open database. */
+  const switchMode = async (next: 'fixture' | 'live') => {
+    if (!rt) return;
+    await rt.switchMode(next);
+    booted.delete(open);
+    setRt(null);
+    setDash(null);
+    setEpoch((e) => e + 1);
+  };
+  const openConnection = () => {
+    if (!ui.expanded.connection) toggle('connection');
+    setTimeout(() => document.querySelector('[data-panel="connection"]')?.scrollIntoView?.({ block: 'center' }), 0);
+  };
+
   if (fatal) {
     return (
       <main className="dashboard">
@@ -131,7 +157,7 @@ export function App({ open = openAppDatabase }: { open?: () => Promise<SqlDb> })
   const fixtureMode = rt.mode === 'fixture';
   return (
     <div className="app">
-      <SyncBar dash={dash} syncing={syncing} now={now} fixtureMode={fixtureMode} fixturesOpen={fixturesOpen} onFixtures={() => setFixturesOpen((o) => !o)} onRefresh={() => void refresh()} onAll={() => select([])} />
+      <SyncBar dash={dash} syncing={syncing} now={now} fixtureMode={fixtureMode} onConnection={openConnection} fixturesOpen={fixturesOpen} onFixtures={() => setFixturesOpen((o) => !o)} onRefresh={() => void refresh()} onAll={() => select([])} />
       {fixtureMode && fixturesOpen && <FixtureDrawer rt={rt} dash={dash} onChanged={() => void reload()} onReset={async () => { await rt.resetData(); window.location.reload(); }} />}
       <div className="layout">
         <aside className="rail">
@@ -145,6 +171,7 @@ export function App({ open = openAppDatabase }: { open?: () => Promise<SqlDb> })
             onClear={() => select([])}
             now={now}
             discover={() => rt.discover()}
+            live={!fixtureMode}
             onAdd={async (input) => {
               const parsed = parseRepoName(input);
               if (!parsed) return 'Use owner/name, or paste the repository link from GitHub.';
@@ -170,6 +197,7 @@ export function App({ open = openAppDatabase }: { open?: () => Promise<SqlDb> })
           <PipelinePanel dash={dash} expanded={!!ui.expanded.pipeline} onToggle={() => toggle('pipeline')} now={now} />
           <ReleasePanel dash={dash} expanded={!!ui.expanded.releases} onToggle={() => toggle('releases')} />
           <AgentsPanel dash={dash} expanded={!!ui.expanded.agents} onToggle={() => toggle('agents')} />
+          <ConnectionPanel desktop={desktop} live={!fixtureMode} expanded={!!ui.expanded.connection} onToggle={() => toggle('connection')} onSwitch={switchMode} />
           <EventsPanel dash={dash} expanded={!!ui.expanded.events} onToggle={() => toggle('events')} now={now} />
           <Panel id="system" title="System check" className="wide" expanded={!!ui.expanded.system} onToggle={() => toggle('system')} meta="SQLite, credential store, fixtures">
             <SystemCheck />

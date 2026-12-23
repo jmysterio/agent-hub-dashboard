@@ -190,3 +190,29 @@ p.more { margin: 0; }
 .horizon-fallback[data-mood="dusk"] { background: linear-gradient(#0b0705, #2a1507 55%, #050809); }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Connection panel */
+button.chip { background: none; cursor: pointer; font: 11px/1 var(--mono); }
+button.chip:hover { border-color: var(--line-strong); }
+.conn { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; padding: 16px; }
+.conn > p { grid-column: 1 / -1; margin: 0; }
+.conn-lead { margin: 0 0 12px; max-width: 62ch; }
+.tokenform { display: grid; gap: 6px; margin: 12px 0; }
+.tokenform label { font: 500 12px var(--mono); color: var(--cyan); }
+.tokenform .row { display: flex; gap: 8px; }
+.tokenform input { flex: 1; min-width: 0; font: 13px var(--mono); color: var(--text); background: rgba(5, 8, 9, .6); border: 1px solid var(--line-strong); padding: 9px 10px; }
+.tokenform button:disabled, .conn-actions button:disabled { opacity: .45; cursor: default; }
+.hint { margin: 4px 0 0; font-size: 12px; color: var(--muted); max-width: 62ch; }
+.conn-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.conn-actions button { font: 500 13px var(--mono); padding: 8px 12px; cursor: pointer; background: none; color: var(--cyan); border: 1px solid var(--line-strong); }
+.conn-actions button.primary { color: var(--bg); background: var(--teal); border-color: var(--teal); }
+.conn-actions button.danger { color: var(--amber); border-color: rgba(255, 159, 67, .55); }
+.conn-report { margin: 10px 0 0; }
+.conn-report li { grid-template-columns: 14px 190px 1fr; }
+.confirm-box { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line-strong); background: rgba(5, 8, 9, .5); }
+.confirm-box p { margin: 0 0 8px; font-size: 13px; }
+.confirm-box button { font: 500 12px var(--mono); padding: 7px 10px; cursor: pointer; background: none; color: var(--cyan); border: 1px solid var(--line-strong); }
+.confirm-box button.primary { color: var(--bg); background: var(--teal); border-color: var(--teal); }
+.conn-steps h3 { margin: 0 0 8px; font: 500 13px var(--mono); color: var(--violet); }
+.conn-steps ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; }
+@media (max-width: 1000px) { .conn { grid-template-columns: 1fr; } }

@@ -34,7 +34,7 @@ export function HorizonPanel({ dash, expanded, onToggle }: { dash: Dashboard; ex
   }, [moodValue]);
 
   return (
-    <Panel id="horizon" title="Horizon" className="horizon" expanded={expanded} onToggle={onToggle} meta={<span className={count ? 'amber-text' : 'teal-text'}>{horizonCaption(count)}</span>}>
+    <Panel id="horizon" title="Horizon" className="horizon" expanded={expanded} onToggle={onToggle} meta={<span className={count ? 'amber-text' : 'teal-text'}>{horizonCaption(count, dash.repos.length > 0)}</span>}>
       <div className="horizon-stage" data-mood={mood} data-webgl={unavailable ? 'off' : 'on'} role="img" aria-label={mood === 'dusk' ? 'Amber dusk over a dark sea: items need you' : 'Calm moonlit sea: all clear'}>
         <div className="horizon-fallback" data-mood={mood} />
         {!unavailable && <canvas ref={canvas} aria-hidden="true" />}

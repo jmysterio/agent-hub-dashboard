@@ -1,16 +1,17 @@
 //! Secure credential access.
 //!
 //! The frontend never receives a secret. It can ask whether the GitHub token is present
-//! (`credential_status`) and run a round-trip test with a throwaway value (`credential_selftest`).
-//! There is deliberately no command that stores or returns the real token in this build:
-//! NEON//OPS v1 runs in fixture mode only.
+//! (`credential_status`), save or remove it (`credential_set_token`, `credential_clear_token`),
+//! and run a round-trip test with a throwaway value (`credential_selftest`).
+//! No command returns the token. Only `github_get` and `github_check` read it, inside Rust,
+//! to attach it to a request for api.github.com.
 //!
 //! On Windows the store is Windows Credential Manager. Everywhere else, and in tests,
 //! the store is in memory and says so, so nobody mistakes it for secure storage.
 
 use keyring_core::{CredentialStore, Entry};
 use serde::Serialize;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 pub const SERVICE: &str = "neon-ops";
 pub const GITHUB_ACCOUNT: &str = "github-token";
@@ -18,6 +19,8 @@ pub const SELFTEST_ACCOUNT: &str = "selftest";
 
 pub struct Credentials {
     store: Arc<CredentialStore>,
+    /// One entry object for the GitHub token, reused. The in-memory store keeps a value only for the life of its entry.
+    github: Mutex<Option<Arc<Entry>>>,
     pub store_name: &'static str,
     pub secure: bool,
 }
@@ -46,7 +49,7 @@ pub struct SelfTestReport {
 
 impl Credentials {
     pub fn with_store(store: Arc<CredentialStore>, store_name: &'static str, secure: bool) -> Self {
-        Self { store, store_name, secure }
+        Self { store, github: Mutex::new(None), store_name, secure }
     }
 
     /// The platform store: Windows Credential Manager on Windows, in memory elsewhere.
@@ -67,13 +70,39 @@ impl Credentials {
         self.store.build(SERVICE, account, None).map_err(|e| e.to_string())
     }
 
+    fn github_entry(&self) -> Result<Arc<Entry>, String> {
+        let mut slot = self.github.lock().map_err(|_| "credential store is busy".to_string())?;
+        if slot.is_none() {
+            *slot = Some(Arc::new(self.entry(GITHUB_ACCOUNT)?));
+        }
+        Ok(Arc::clone(slot.as_ref().expect("just filled")))
+    }
+
     pub fn status(&self) -> Result<CredentialStatus, String> {
-        let token_present = match self.entry(GITHUB_ACCOUNT)?.get_password() {
-            Ok(_) => true,
-            Err(keyring_core::Error::NoEntry) => false,
-            Err(e) => return Err(e.to_string()),
-        };
+        let token_present = self.github_token()?.is_some();
         Ok(CredentialStatus { store: self.store_name.to_string(), secure: self.secure, token_present })
+    }
+
+    /// Reads the token for use inside Rust. Never wrap this in a Tauri command.
+    pub(crate) fn github_token(&self) -> Result<Option<String>, String> {
+        match self.github_entry()?.get_password() {
+            Ok(t) => Ok(Some(t)),
+            Err(keyring_core::Error::NoEntry) => Ok(None),
+            Err(e) => Err(format!("could not read the stored token: {e}")),
+        }
+    }
+
+    /// Saves the token. The error text never contains it.
+    pub fn set_github_token(&self, token: &str) -> Result<(), String> {
+        crate::github::validate_token(token)?;
+        self.github_entry()?.set_password(token.trim()).map_err(|e| format!("could not store the token: {e}"))
+    }
+
+    pub fn clear_github_token(&self) -> Result<(), String> {
+        match self.github_entry()?.delete_credential() {
+            Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
+            Err(e) => Err(format!("could not remove the token: {e}")),
+        }
     }
 
     /// Write, read back, delete and re-read a throwaway value. Never touches the GitHub token entry.
@@ -133,7 +162,7 @@ mod tests {
     #[test]
     fn status_reports_present_token_and_never_returns_it() {
         let c = mock();
-        c.entry(GITHUB_ACCOUNT).unwrap().set_password("fake-value-for-test-only").unwrap();
+        c.set_github_token("fake-value-for-test-only").unwrap();
         let status = c.status().unwrap();
         assert!(status.token_present);
         let json = serde_json::to_string(&status).unwrap();
@@ -152,9 +181,9 @@ mod tests {
     #[test]
     fn selftest_never_touches_the_github_token_entry() {
         let c = mock();
-        c.entry(GITHUB_ACCOUNT).unwrap().set_password("keep-me").unwrap();
+        c.set_github_token("keep-me-fake-token-0123456789").unwrap();
         assert!(c.selftest("t2").passed);
-        assert_eq!(c.entry(GITHUB_ACCOUNT).unwrap().get_password().unwrap(), "keep-me");
+        assert_eq!(c.github_token().unwrap().as_deref(), Some("keep-me-fake-token-0123456789"));
     }
 
     #[test]
@@ -162,5 +191,35 @@ mod tests {
         let report = mock().selftest("t3");
         let json = serde_json::to_string(&report).unwrap();
         assert!(!json.contains("neon-ops-selftest-t3"), "{json}");
+    }
+
+    #[test]
+    fn token_round_trip_set_read_clear() {
+        let c = mock();
+        assert_eq!(c.github_token().unwrap(), None);
+        c.set_github_token("  fake_token_for_test_only_0123456789  ").unwrap();
+        assert_eq!(c.github_token().unwrap().as_deref(), Some("fake_token_for_test_only_0123456789"), "stored trimmed");
+        assert!(c.status().unwrap().token_present);
+        c.clear_github_token().unwrap();
+        assert_eq!(c.github_token().unwrap(), None);
+        assert!(!c.status().unwrap().token_present);
+        c.clear_github_token().unwrap(); // clearing nothing is fine
+    }
+
+    #[test]
+    fn a_bad_token_is_refused_and_the_old_one_is_kept() {
+        let c = mock();
+        c.set_github_token("fake_token_for_test_only_0123456789").unwrap();
+        let err = c.set_github_token("not a token").unwrap_err();
+        assert!(!err.contains("not a token"), "{err}");
+        assert_eq!(c.github_token().unwrap().as_deref(), Some("fake_token_for_test_only_0123456789"));
+    }
+
+    #[test]
+    fn replacing_the_token_replaces_it() {
+        let c = mock();
+        c.set_github_token("fake_token_for_test_only_AAAAAAAAAA").unwrap();
+        c.set_github_token("fake_token_for_test_only_BBBBBBBBBB").unwrap();
+        assert_eq!(c.github_token().unwrap().as_deref(), Some("fake_token_for_test_only_BBBBBBBBBB"));
     }
 }

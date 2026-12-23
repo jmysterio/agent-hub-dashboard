@@ -37,10 +37,12 @@ interface Props {
   onAdd: (input: string) => Promise<string | null>;
   onRemove: (id: string) => Promise<void>;
   discover: () => Promise<string[]>;
+  /** Live data: suggestions come from GitHub, not the fixtures. */
+  live: boolean;
   now: Date;
 }
 
-export function ReposPanel({ dash, selected, expanded, onToggle, onSelect, onClear, onAdd, onRemove, discover, now }: Props) {
+export function ReposPanel({ dash, selected, expanded, onToggle, onSelect, onClear, onAdd, onRemove, discover, live, now }: Props) {
   const [input, setInput] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [suggest, setSuggest] = useState<string[]>([]);
@@ -60,6 +62,9 @@ export function ReposPanel({ dash, selected, expanded, onToggle, onSelect, onCle
 
   return (
     <Panel id="repos" title="Repositories" className="repos" expanded={expanded} onToggle={onToggle} meta={`${dash.mode === 'all' ? 'all' : selected.length} of ${dash.repos.length} ${dash.mode === 'all' ? 'shown' : 'selected'}`}>
+      {dash.repos.length === 0 && (
+        <p className="empty">{live ? 'No repositories yet. Add one below as owner/name and NEON//OPS starts watching it.' : 'No repositories. Add one below.'}</p>
+      )}
       <ul className="repolist scroll" aria-label="Repositories">
         {dash.repos.map((r) => {
           const on = dash.mode === 'all' || selected.includes(r.id);
@@ -113,7 +118,7 @@ export function ReposPanel({ dash, selected, expanded, onToggle, onSelect, onCle
           <button type="submit" disabled={!input.trim()}>Add</button>
         </form>
         {suggest.length > 0 && (
-          <p className="suggest">Available in the fixtures: {suggest.map((s) => <button type="button" key={s} onClick={() => void add(s)}>{s}</button>)}</p>
+          <p className="suggest">{live ? 'Your repositories on GitHub' : 'Available in the fixtures'}: {suggest.map((s) => <button type="button" key={s} onClick={() => void add(s)}>{s}</button>)}</p>
         )}
         {problem && <p className="problem" role="alert">{problem}</p>}
       </div>

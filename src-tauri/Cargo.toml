@@ -21,7 +21,10 @@ tauri = { version = "2.13.1", features = [] }
 tauri-plugin-opener = "2.7.3"
 rusqlite = { version = "0.44", features = ["bundled"] }
 keyring-core = "1.1.0"
+# Read-only GitHub requests from Rust, so the token never reaches the webview. native-tls = Schannel on Windows (OS certificate store, no C crypto build), OpenSSL on Linux.
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls", "gzip"] }
 
 # Windows Credential Manager. Other platforms build and test against the in-memory store.
 [target.'cfg(windows)'.dependencies]
 windows-native-keyring-store = "1.1.0"
+ureq = { version = "3.6.0", default-features = false, features = ["native-tls", "gzip", "win-system-proxy"] }
