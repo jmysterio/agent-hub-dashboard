@@ -60,3 +60,16 @@ describe('agent status', () => {
     expect(agentStatuses([def('Jesse', 'a/hub'), def('Jesse', 'a/other')])).toHaveLength(1);
   });
 });
+
+describe('pipeline run length', () => {
+  it('gives minutes from start to last update for a finished run, and none for one still going', () => {
+    const [done] = pipelineHealth([run({ createdAt: '2026-12-23T10:00:00Z', updatedAt: '2026-12-23T10:06:30Z' })], []);
+    expect(done!.minutes).toBe(6.5);
+    const [going] = pipelineHealth([run({ status: 'in_progress', conclusion: null, createdAt: '2026-12-23T10:00:00Z', updatedAt: '2026-12-23T10:06:00Z' })], []);
+    expect(going!.minutes).toBeNull();
+  });
+  it('never reports a negative or made-up length', () => {
+    expect(pipelineHealth([run({ createdAt: '2026-12-23T10:06:00Z', updatedAt: '2026-12-23T10:00:00Z' })], [])[0]!.minutes).toBe(0);
+    expect(pipelineHealth([run({ createdAt: '' })], [])[0]!.minutes).toBeNull();
+  });
+});

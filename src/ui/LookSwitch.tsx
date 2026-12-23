@@ -1,0 +1,25 @@
+import { useEffect, useRef } from 'react';
+import type { Look } from '../app/runtime';
+
+const LOOKS: [Look, string][] = [['classic', 'Classic'], ['atmosphere', 'Atmosphere']];
+
+/** Set by a press, so the same button is focused again once the other look has replaced this one. */
+let pressed = false;
+
+/** Swaps the whole dashboard between its two looks. Both show the same data. */
+export function LookSwitch({ look, onLook }: { look: Look; onLook: (look: Look) => void }) {
+  const current = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (pressed) current.current?.focus();
+    pressed = false;
+  }, []);
+  return (
+    <div className="lookswitch" role="group" aria-label="Look">
+      {LOOKS.map(([id, name]) => (
+        <button key={id} ref={id === look ? current : undefined} type="button" aria-pressed={id === look} onClick={() => { if (id === look) return; pressed = true; onLook(id); }}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}

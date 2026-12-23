@@ -2,6 +2,8 @@ import type { Dashboard } from '../core/dashboard';
 import type { SyncProgress } from '../core/sync/service';
 import { ageLabel, clockTime } from './format';
 import { Lamp, type LampKind } from './Lamp';
+import { LookSwitch } from './LookSwitch';
+import type { Look } from '../app/runtime';
 
 /** `detail` is the changing part (a request count). It is shown but kept out of the announced text, so a long sync does not read out every request. */
 export function syncSummary(dash: Dashboard, syncing: boolean, now: Date, progress: SyncProgress | null = null): { lamp: LampKind; text: string; detail?: string } {
@@ -33,9 +35,10 @@ interface Props {
   onFixtures: () => void;
   onRefresh: () => void;
   onAll: () => void;
+  onLook: (look: Look) => void;
 }
 
-export function SyncBar({ dash, syncing, now, fixtureMode, progress, onConnection, fixturesOpen, onFixtures, onRefresh, onAll }: Props) {
+export function SyncBar({ dash, syncing, now, fixtureMode, progress, onConnection, fixturesOpen, onFixtures, onRefresh, onAll, onLook }: Props) {
   const sum = syncSummary(dash, syncing, now, fixtureMode ? null : progress);
   const rate = rateLimitText(dash.rateLimit);
   return (
@@ -46,6 +49,7 @@ export function SyncBar({ dash, syncing, now, fixtureMode, progress, onConnectio
         <span className={dash.mode === 'two' ? 'on' : ''} aria-current={dash.mode === 'two' ? 'true' : undefined}>2 selected</span>
         <span className={dash.mode === 'one' ? 'on' : ''} aria-current={dash.mode === 'one' ? 'true' : undefined}>1 repository</span>
       </nav>
+      <LookSwitch look="classic" onLook={onLook} />
       <div className="sync" role="status" aria-live="polite">
         <button type="button" className={`chip ${fixtureMode ? 'violet' : 'teal'}`} onClick={onConnection} aria-label={fixtureMode ? 'Fixture mode. Open connection settings' : 'Live data. Open connection settings'}>
           {fixtureMode ? 'Fixture mode' : 'Live'}

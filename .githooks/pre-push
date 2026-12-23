@@ -1,0 +1,14 @@
+#!/bin/sh
+# Blocks pushing to main from this computer, by anyone (Claude or you).
+# Main only changes through a PR merged on GitHub. See DEVOPS.md.
+# Turned on by: git config core.hooksPath .githooks
+
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      echo "pre-push: blocked push to ${remote_ref#refs/heads/}. Open a PR from the release branch instead (see DEVOPS.md)." >&2
+      exit 1
+      ;;
+  esac
+done
+exit 0

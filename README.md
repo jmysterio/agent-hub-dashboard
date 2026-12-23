@@ -8,6 +8,10 @@ It looks like an 80s science console on purpose: near-black glass, mono plates, 
 
 ![Dashboard with items needing attention: amber dusk](docs/screenshots/dashboard-dusk.png)
 
+There is a second look, **Atmosphere**: the same data as a column of sky, garden, rock and sea. When a story moves, the weather changes. When one is finished, that repository's monitor changes its picture. Swap with the **Classic / Atmosphere** switch in the top bar; the app remembers which one you use. What everything means: [docs/design/atmosphere.md](docs/design/atmosphere.md).
+
+![The Atmosphere look: lightning strikes as work starts on a story](docs/screenshots/atmosphere-lightning.jpg)
+
 ## Status, in plain words
 
 **Works today (tested on Linux):**
@@ -17,6 +21,7 @@ It looks like an 80s science console on purpose: near-black glass, mono plates, 
 - Sync engine with ETags and conditional requests, a SQLite cache, change detection, stale and failed states that keep showing the last good data.
 - The story lifecycle engine: the exact six Agent Hub states, with a certainty level and the evidence behind every answer. 34 Gherkin scenarios.
 - Panels: Horizon, Attention required, Pull requests, Repositories, Story lifecycle (Kanban), Lifecycle spectrum, Pipeline health, Release monitor, Agent status, Activity, System check.
+- Two looks over the same data, Classic and Atmosphere, with a switch that is remembered.
 - A desktop shell (Tauri 2) that stores everything in a local SQLite file. Built and launched on Linux. The browser build runs the same code on sql.js.
 
 **Not done:**
@@ -26,6 +31,7 @@ It looks like an 80s science console on purpose: near-black glass, mono plates, 
 - Agent status always reads **Unknown**. Agents do not write events yet. See [docs/agent-events.md](docs/agent-events.md).
 - No standalone Issues panel. `needs-decision` issues appear in Attention.
 - No poll-interval setting in the UI. The default is 5 minutes.
+- **Atmosphere has only been seen in Chromium on Linux with software graphics.** Not on Windows, not in the desktop window, and not on a real graphics card. It has no filters or story search; Classic does.
 
 ## Run it
 
@@ -38,7 +44,7 @@ pnpm dev            # browser, http://localhost:1420, fixture mode
 
 pnpm 10 prints a warning that esbuild's build script was skipped. That is expected. Nothing needs it, and a clean clone installs, tests and builds without it.
 
-The browser build keeps its database in IndexedDB, so panel state and cached data survive a reload. **Fixtures** in the top bar opens the fixture controls: simulate an API failure per repository, go offline, move the clock forward, merge a pull request upstream, reset.
+The browser build keeps its database in IndexedDB, so panel state and cached data survive a reload. **Fixtures** in the top bar opens the fixture controls: simulate an API failure per repository, go offline, move the clock forward, start a build, mark a pull request ready or merge one upstream, reset. The last three are how to see the Atmosphere look react.
 
 Desktop app. Linux needs the Tauri system packages first (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `build-essential`, `libssl-dev`, `libxdo-dev`). Windows needs Rust with the MSVC toolchain, Build Tools for Visual Studio and WebView2.
 
@@ -61,7 +67,7 @@ pnpm test:features
 cd src-tauri && cargo test --lib
 ```
 
-- `pnpm test`: 165 tests in 14 files. Sync, parsers, attention rules, ops panels, the dashboard view model, the live runtime and mode switch, the Rust transport bridge, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove, token entry, switching to live and back).
+- `pnpm test`: 204 tests in 19 files. Sync, parsers, attention rules, ops panels, the dashboard view model, the live runtime and mode switch, the Rust transport bridge, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove, token entry, switching to live and back, and both looks).
 - `pnpm test:features`: 34 Gherkin scenarios, 290 steps. These are the lifecycle rules.
 - `cargo test --lib`: 30 tests for the credential module (mock store), SQLite and the GitHub client (against a local server). One more, `live_smoke`, is marked ignored because it needs the network: `cargo test --lib live_smoke -- --ignored --nocapture`.
 
@@ -78,7 +84,7 @@ GitHub (or the fixture)  ->  TypeScript core  ->  SQLite  ->  React
 - `src/core/db/` is a small `SqlDb` interface with two engines: sql.js (tests, browser) and Tauri commands over bundled `rusqlite` (desktop). Migrations are append-only.
 - `src-tauri/` owns three things: the SQLite file, the credential store, and the GitHub requests. `credentials.rs` reports `token_present` and never returns a secret. `github.rs` makes read-only GETs to `api.github.com` with the token attached in Rust, after checking the path against an allow-list. The page names a path; it never sees the token or builds a URL.
 - `src/fixtures/demo-world.ts` is the made-up GitHub. Everything in it is invented.
-- `src/ui/` is React. `src/ui/waterScene.ts` is the Horizon (plain WebGL). It runs at 30 fps at most, pauses when hidden, draws one still frame under reduced motion, and falls back to a plain dark panel without WebGL.
+- `src/ui/` is React. `src/ui/waterScene.ts` is the Horizon (plain WebGL). It runs at 30 fps at most, pauses when hidden, draws one still frame under reduced motion, and falls back to a plain dark panel without WebGL. `src/ui/atmosphere/` is the second look; it is loaded only when used.
 
 Decisions worth knowing:
 
@@ -86,7 +92,7 @@ Decisions worth knowing:
 - **No `tauri-plugin-sql`.** It was alpha and pulled in a large dependency. Two small commands over `rusqlite` do the same job.
 - **One data source per mode.** Fixture mode and live mode share the tables. Switching clears the cached copy and remembers each mode's repository list.
 - **Links open `https://github.com/*` only**, through a plugin scoped to that host. The window has no filesystem, shell or HTTP permission.
-- **No GitHub Actions workflows** are committed. Suggested CI is listed below.
+- **CI and releases follow Agent Hub.** `AGENT-HUB.md` names the version, [DEVOPS.md](DEVOPS.md) says what differs here.
 
 ## Pinned versions
 
@@ -108,7 +114,7 @@ Everything is pinned exactly in `package.json`, `pnpm-lock.yaml`, `Cargo.toml` a
 | jsdom | 31.3.0 | | |
 | @testing-library/react, dom, user-event | 16.3.3, 10.4.2, 14.6.15 | | |
 
-Fonts (IBM Plex Mono and Sans) ship inside the app. Nothing is fetched at run time.
+Fonts ship inside the app: IBM Plex Mono and Sans, and for Atmosphere Zen Dots 5.3.1 and Departure Mono 5.2.2. Nothing is fetched at run time.
 
 ## More screenshots
 
@@ -120,6 +126,7 @@ Fonts (IBM Plex Mono and Sans) ship inside the app. Nothing is fetched at run ti
 - The real desktop app in live mode on a public repository: [top of the dashboard](docs/screenshots/desktop-live.png) and [the Connection panel](docs/screenshots/desktop-connection.png), and [a first sync in progress](docs/screenshots/desktop-sync-progress.png). (Linux window under a virtual display, so the token store is the in-memory development one.)
 - [Story card opened to show its evidence](docs/screenshots/kanban-evidence.png)
 - [Whole page](docs/screenshots/dashboard-full.jpg) and [an 820 px wide window](docs/screenshots/narrow-820.jpg)
+- [The whole Atmosphere page](docs/screenshots/atmosphere-full.jpg)
 - [Horizon at dusk](docs/screenshots/horizon-dusk.png) and [Horizon at night](docs/screenshots/horizon-calm.png)
 
 These are screenshots of our own interface. Unless a line says "desktop app", they are the browser build on fixture data, taken in Chromium.
@@ -132,7 +139,7 @@ In order:
 2. **Make the first live sync cheaper still.** It is 156 requests for the hub, down from 276, and about 25 seconds instead of 60 now that four run at a time. What is left: the 43 pull request file lists need a rule for which ones cannot change an answer, and sections that wait on nothing could start earlier. GitHub advises making requests one at a time, so the limit of four is a compromise with its own safeguards. Read [docs/live-github.md](docs/live-github.md#what-it-costs) before raising it.
 3. **Agent events.** Agent Hub adopts the comment marker in [docs/agent-events.md](docs/agent-events.md), then the app parses it and the Agent status panel stops saying Unknown.
 4. **A poll-interval setting, an Issues panel, and a release-gate view** once Agent Hub documents the gate comment format. It is not documented today, so gate failures only show as failed checks.
-5. **CI.** Suggested workflow, not committed: on pull requests and pushes to `main`, run `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test`, `pnpm test:features`, and `cargo test --lib` in `src-tauri`. Add a Windows runner that also runs `pnpm tauri build --debug --no-bundle`.
+5. **A Windows runner in CI** that runs `pnpm tauri build --debug --no-bundle`. Today CI runs on Linux only.
 6. An NSIS installer build and signing.
 
 ## Docs
@@ -143,4 +150,6 @@ In order:
 - [docs/agent-events.md](docs/agent-events.md): proposed agent event schema.
 - [docs/spike-result.md](docs/spike-result.md): what the Phase 0 technology spike proved and did not.
 - [docs/windows-checklist.md](docs/windows-checklist.md): exact steps to verify on Windows. All unchecked.
+- [docs/design/atmosphere.md](docs/design/atmosphere.md): the second look, what each picture means and its rules.
+- [docs/requirements/](docs/requirements/): stories, in Agent Hub's format.
 - [docs/design/references/](docs/design/references/): the visual system, concept, states and Horizon sheets.

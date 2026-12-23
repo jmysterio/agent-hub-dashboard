@@ -1,6 +1,6 @@
 # NEON//OPS design references
 
-Five reference sheets and one live scene for the v1 build, made on 2026-12-19. They are original work in the spec's palette and type. The spec (`docs/spec.md`, section 11) wins wherever a sheet disagrees with it.
+Five reference sheets and one live scene for the v1 build, made on 2026-12-19. They are original work in the spec's palette and type. The spec (`docs/spec.md`, section 11) wins wherever a sheet disagrees with it. They cover the classic look only; the second look is described in `docs/design/atmosphere.md`.
 
 | Sheet | What it shows |
 |---|---|

@@ -1,0 +1,33 @@
+{
+  "first_look_minutes": 5,
+  "max_wait_minutes": 20,
+  "poll_seconds": 30,
+  "required_checks": [
+    "checks",
+    "Secret scan (blocking)"
+  ],
+  "visual_paths": [
+    "src/ui/*.css",
+    "src/ui/*.tsx",
+    "src/ui/atmosphere/*",
+    "src/ui/waterS*"
+  ],
+  "sensitive_paths": [
+    "*migrations*",
+    "*schema*",
+    "*.sql",
+    "*auth*",
+    "*.env*",
+    "*secret*",
+    "*credentials*",
+    "src-tauri/src/github.rs",
+    "src-tauri/capabilities/*",
+    "src-tauri/tauri.conf.json",
+    ".github/*",
+    ".githooks/*",
+    "scripts/deploy*",
+    "DEVOPS.md"
+  ],
+  "dispatch_workflows": [],
+  "dry_run": true
+}

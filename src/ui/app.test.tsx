@@ -483,7 +483,7 @@ describe('Connection and live data', () => {
     const dash = { mode: 'all', generatedAt: '2026-12-23T14:00:00.000Z', rateLimit: null, repos: [], visibleIds: [], oldestSuccessAt: null, anyStale: false } as unknown as Dashboard;
     const progress = { repo: 'agent-hub', requests: 87 };
     const bar = (fixtureMode: boolean) => (
-      <SyncBar dash={dash} syncing now={new Date(dash.generatedAt)} fixtureMode={fixtureMode} progress={progress} onConnection={() => {}} fixturesOpen={false} onFixtures={() => {}} onRefresh={() => {}} onAll={() => {}} />
+      <SyncBar dash={dash} syncing now={new Date(dash.generatedAt)} fixtureMode={fixtureMode} progress={progress} onConnection={() => {}} fixturesOpen={false} onFixtures={() => {}} onRefresh={() => {}} onAll={() => {}} onLook={() => {}} />
     );
     const live = render(bar(false));
     expect(live.container.querySelector('.sync-detail')!.textContent).toBe('87 requests');

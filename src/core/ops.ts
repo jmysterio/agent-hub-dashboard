@@ -14,11 +14,17 @@ export interface PipelineRow {
   detail: string;
   htmlUrl: string;
   updatedAt: string;
+  /** Minutes from start to last update, to a tenth. A re-run counts from the first start. Null while it runs, or when GitHub gave no dates. */
+  minutes: number | null;
   /** True when an open pull request already carries this branch, so the Attention panel does not list it twice. */
   onOpenPull: boolean;
 }
 
 const FAIL = new Set(['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure']);
+const minutesOf = (r: WorkflowRun): number | null => {
+  const ms = new Date(r.updatedAt).getTime() - new Date(r.createdAt).getTime();
+  return r.status !== 'completed' || Number.isNaN(ms) ? null : Math.max(0, Math.round(ms / 6000) / 10);
+};
 const ORDER: Record<PipelineState, number> = { failing: 0, running: 1, unknown: 2, passing: 3 };
 
 /** The newest run of each workflow on each branch. Older runs are history, not health. */
@@ -31,7 +37,7 @@ export function pipelineHealth(runs: WorkflowRun[], pulls: PullRequest[]): Pipel
     return {
       repoId: r.repoId, name: r.name, branch: r.headBranch, state,
       detail: r.status !== 'completed' ? r.status.replace('_', ' ') : (r.conclusion ?? 'no conclusion'),
-      htmlUrl: r.htmlUrl, updatedAt: r.updatedAt, onOpenPull: open.some((p) => p.repoId === r.repoId && p.headRef === r.headBranch),
+      htmlUrl: r.htmlUrl, updatedAt: r.updatedAt, minutes: minutesOf(r), onOpenPull: open.some((p) => p.repoId === r.repoId && p.headRef === r.headBranch),
     };
   });
   return rows.sort((a, b) => ORDER[a.state] - ORDER[b.state] || b.updatedAt.localeCompare(a.updatedAt) || a.repoId.localeCompare(b.repoId));
