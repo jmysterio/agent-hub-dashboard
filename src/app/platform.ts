@@ -25,7 +25,18 @@ async function tauriDb(): Promise<SqlDb> {
 /** The desktop app uses the file database in Rust. The browser build uses an in-memory sql.js database. */
 export async function openAppDatabase(): Promise<SqlDb> {
   if (isTauri()) return tauriDb();
-  // Browser build: keep the database in IndexedDB so cached data survives a reload, as it does on the desktop.
+  // One copy per page. Each copy saves the whole file, so a second one would write old data over the first.
+  browserDatabase ??= openBrowserDatabase().catch((e: unknown) => {
+    browserDatabase = undefined;
+    throw e;
+  });
+  return browserDatabase;
+}
+
+let browserDatabase: Promise<SqlDb> | undefined;
+
+/** Browser build: keep the database in IndexedDB so cached data survives a reload, as it does on the desktop. */
+async function openBrowserDatabase(): Promise<SqlDb> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const data = await loadBytes('neon-ops.sqlite').catch(() => undefined);
   return openSqlJs({
