@@ -1,7 +1,8 @@
 import { baseKind, classifyStory } from '../lifecycle/classify';
 import type { FeatureLocation, PullEvidence, StoryEvidence } from '../lifecycle/types';
-import { GitHubClient } from '../github/client';
+import { GitHubClient, type FetchResult } from '../github/client';
 import { GitHubError } from '../github/transport';
+import { inOrder } from './inOrder';
 import type { Clock } from '../clock';
 import { hasRetryCapComment, latestVersion, parseAdopters, parseAgentFile, parseAgentHubPin, parseFeatureFile, parseQaState, parseStoriesTable, type AgentDefinition, type StoryRow } from '../agenthub/parse';
 import type { AdoptionState, BranchInfo, CiState, Issue, PrKind, PullRequest, RepoSnapshot, ReleaseInfo, ReviewState, RoleInCharge, Story, WorkflowRun } from '../model';
@@ -63,6 +64,7 @@ export function ciFromWorkflowRuns(runs: WorkflowRun[]): CiState {
  */
 export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
   const { client, fullName } = ctx;
+  client.resume(); // a sync that ended on a fatal error left the client stopped; this one starts clean
   const id = fullName.toLowerCase();
   const [owner, name] = fullName.split('/') as [string, string];
   const base = `/repos/${fullName}`;
@@ -70,21 +72,53 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
   // `group` names a request made once per pull request. If GitHub refuses it for lack of a permission, the app asks once,
   // says so once, and skips the rest instead of repeating a refusal it already knows the answer to.
   const refused = new Set<string>();
-  const optional = async <T>(label: string, run: () => Promise<T>, group?: string): Promise<T | null> => {
-    if (group && refused.has(group)) return null;
+  /** Runs one optional request. A problem comes back as a note instead of being recorded, so requests made together can record theirs in order. */
+  const attempt = async <T>(label: string, run: () => Promise<T>, group?: string): Promise<{ value: T | null; note: string | null }> => {
+    if (group && refused.has(group)) return { value: null, note: null };
     try {
-      return await run();
+      return { value: await run(), note: null };
     } catch (error) {
       // A rate limit, a lost network or a credential GitHub rejects stops the whole sync: partial data from a dying connection is worse than none.
       if (error instanceof GitHubError && (error.kind === 'rate-limit' || error.kind === 'network' || error.kind === 'auth')) throw error;
       if (error instanceof GitHubError && error.kind === 'forbidden') {
+        // Several requests of a group can be refused at once. The first says so, the rest add nothing.
+        const first = !group || !refused.has(group);
         if (group) refused.add(group);
-        warnings.push(`${group ?? label}: not readable with this token (${error.message.replace(/^GitHub refused access: /, '')})`);
-        return null;
+        return { value: null, note: first ? `${group ?? label}: not readable with this token (${error.message.replace(/^GitHub refused access: /, '')})` : null };
       }
-      warnings.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
-      return null;
+      return { value: null, note: `${label}: ${error instanceof Error ? error.message : String(error)}` };
     }
+  };
+  const optional = async <T>(label: string, run: () => Promise<T>, group?: string): Promise<T | null> => {
+    const { value, note } = await attempt(label, run, group);
+    if (note) warnings.push(note);
+    return value;
+  };
+
+  // ---- many requests at once
+  // Everything that can be asked together is, and the client keeps how many are on the wire at a time. Results and notes come back
+  // in the order the jobs were given, so what is stored and what is said never depends on which answer arrived first.
+  // A failure that ends the sync (a lost network, a rejected credential, a rate limit) stops the client, so what is still queued
+  // never reaches GitHub; the first failure is the one thrown.
+  const each = inOrder;
+  interface Job<T> { label: string; run: () => Promise<T>; group?: string }
+  /**
+   * Optional requests, all at once. The first `probes` jobs go before the rest: give one job of each `group` there, and a refusal
+   * (a missing permission) is learned from that one request, after which the group's other jobs are skipped without being sent.
+   */
+  const optionalJobs = async <T>(jobs: readonly Job<T>[], probes = 0): Promise<{ values: (T | null)[]; notes: (string | null)[] }> => {
+    const values: (T | null)[] = jobs.map(() => null);
+    const notes: (string | null)[] = jobs.map(() => null);
+    const one = async (j: number) => {
+      const r = await attempt(jobs[j]!.label, jobs[j]!.run, jobs[j]!.group);
+      values[j] = r.value;
+      notes[j] = r.note;
+    };
+    const firstWave = Math.min(probes, jobs.length);
+    await each(Array.from({ length: firstWave }, (_, j) => j), one);
+    await each(Array.from({ length: jobs.length - firstWave }, (_, j) => firstWave + j), one);
+    for (const n of notes) if (n) warnings.push(n);
+    return { values, notes };
   };
 
   // ---- repository, branches, pull requests (required)
@@ -130,38 +164,44 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
     merged.set(baseRef, found);
   }
 
-  const branches: BranchInfo[] = [];
-  for (const b of branchList) {
-    const kind: BranchInfo['kind'] = b.name === trunk ? 'trunk' : RELEASE.test(b.name) ? 'release' : b.name.startsWith('feature/') ? 'feature' : 'other';
+  const kindOf = (b: { name: string }): BranchInfo['kind'] => (b.name === trunk ? 'trunk' : RELEASE.test(b.name) ? 'release' : b.name.startsWith('feature/') ? 'feature' : 'other');
+  const provenMerged = (b: { name: string; commit: { sha: string } }) => merged.get(baseRefOf(b))?.has(b.commit.sha) === true;
+  const toCompare = branchList.filter((b) => kindOf(b) !== 'trunk' && !provenMerged(b));
+  const compares = await optionalJobs(
+    toCompare.map((b) => ({
+      label: `compare ${b.name}`,
+      run: () => client.getJson<{ ahead_by: number; files?: { filename: string }[] }>(id, 'compare', `${base}/compare/${encodeURIComponent(kindOf(b) === 'release' ? trunk : compareBase)}...${encodeURIComponent(b.name)}`),
+    })),
+  );
+  const compareOf = new Map(toCompare.map((b, k) => [b.name, compares.values[k]]));
+  const branches: BranchInfo[] = branchList.map((b) => {
+    const kind = kindOf(b);
     let changed: string[] | null = null;
     let ahead: number | null = null;
     if (kind !== 'trunk') {
-      if (merged.get(baseRefOf(b))?.has(b.commit.sha)) {
+      if (provenMerged(b)) {
         changed = [];
         ahead = 0;
       } else {
-        const againstTrunk = kind === 'release';
-        const cmp = await optional(`compare ${b.name}`, () =>
-          client.getJson<{ ahead_by: number; files?: { filename: string }[] }>(id, 'compare', `${base}/compare/${encodeURIComponent(againstTrunk ? trunk : compareBase)}...${encodeURIComponent(b.name)}`),
-        );
+        const cmp = compareOf.get(b.name);
         if (cmp) {
           changed = (cmp.body.files ?? []).map((f) => f.filename);
           ahead = cmp.body.ahead_by;
         }
       }
     }
-    branches.push({ repoId: id, name: b.name, sha: b.commit.sha, kind, aheadBy: ahead, changedFiles: changed });
-  }
+    return { repoId: id, name: b.name, sha: b.commit.sha, kind, aheadBy: ahead, changedFiles: changed };
+  });
   const branchByName = new Map(branches.map((b) => [b.name, b]));
 
   // ---- pull request files. Open PRs first (they reveal stories not on trunk); closed PRs later, only for story branches.
   const filesByPr = new Map<number, string[] | null>();
-  const loadFiles = async (p: ApiPull) => {
-    if (filesByPr.has(p.number)) return;
-    const files = await optional(`files of #${p.number}`, () => client.getAll<{ filename: string }>(id, 'pull-files', `${base}/pulls/${p.number}/files`));
-    filesByPr.set(p.number, files ? files.map((f) => f.filename) : null);
+  const loadFiles = async (wanted: ApiPull[]) => {
+    const todo = wanted.filter((p) => !filesByPr.has(p.number));
+    const lists = await optionalJobs(todo.map((p) => ({ label: `files of #${p.number}`, run: () => client.getAll<{ filename: string }>(id, 'pull-files', `${base}/pulls/${p.number}/files`) })));
+    todo.forEach((p, k) => filesByPr.set(p.number, lists.values[k] ? lists.values[k]!.map((f) => f.filename) : null));
   };
-  for (const p of apiPulls.filter((x) => x.state === 'open')) await loadFiles(p);
+  await loadFiles(apiPulls.filter((x) => x.state === 'open'));
 
   // ---- story discovery: trunk, open release branch, open pull requests, other branches
   const storyLoc = new Map<string, { location: FeatureLocation; ref: string }>();
@@ -187,23 +227,20 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
 
   // ---- read each story's header
   interface Parsed { id: string; loc: FeatureLocation; ref: string; header: ReturnType<typeof parseFeatureFile> | null; htmlUrl: string | null }
-  const parsed: Parsed[] = [];
-  for (const [sid, { location, ref }] of storyLoc) {
-    let header: Parsed['header'] = null;
-    let htmlUrl: string | null = null;
-    if (location !== 'unknown') {
-      const file = await optional(`story file ${sid}`, () => client.getJsonOrNull<ApiContent>(id, 'contents', `${base}/contents/${FEATURES_DIR}/${sid}.feature?ref=${encodeURIComponent(ref)}`));
-      if (file) {
-        header = parseFeatureFile(decode(file.body));
-        htmlUrl = file.body.html_url ?? null;
-      }
-    }
-    parsed.push({ id: sid, loc: location, ref, header, htmlUrl });
-  }
+  const entries = [...storyLoc].map(([sid, { location, ref }]) => ({ sid, location, ref }));
+  const toRead = entries.filter((e) => e.location !== 'unknown');
+  const files = await optionalJobs(
+    toRead.map((e) => ({ label: `story file ${e.sid}`, run: () => client.getJsonOrNull<ApiContent>(id, 'contents', `${base}/contents/${FEATURES_DIR}/${e.sid}.feature?ref=${encodeURIComponent(e.ref)}`) })),
+  );
+  const fileOf = new Map(toRead.map((e, k) => [e.sid, files.values[k]]));
+  const parsed: Parsed[] = entries.map(({ sid, location, ref }) => {
+    const file = fileOf.get(sid) ?? null;
+    return { id: sid, loc: location, ref, header: file ? parseFeatureFile(decode(file.body)) : null, htmlUrl: file?.body.html_url ?? null };
+  });
 
   // Closed pull requests only matter when they came from a story's branch.
   const storyBranches = new Set(parsed.map((sp) => sp.header?.branch ?? `feature/${sp.id}`));
-  for (const p of apiPulls.filter((x) => x.state === 'closed' && storyBranches.has(x.head.ref))) await loadFiles(p);
+  await loadFiles(apiPulls.filter((x) => x.state === 'closed' && storyBranches.has(x.head.ref)));
 
   // ---- classify
   const toEvidence = (p: ApiPull): PullEvidence => {
@@ -260,6 +297,18 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
 
   // ---- pull request detail (reviews, check runs, QA) for open pull requests
   const storyByBranch = new Map(stories.map((s) => [s.branch, s]));
+  // Reviews, check runs and comments for every open pull request, together. The first pull request's three go first, one per kind,
+  // so a permission GitHub refuses is learned once. Jobs and notes stay in pull request order, then in this kind order.
+  const openPulls = apiPulls.filter((x) => x.state === 'open');
+  const detail = await optionalJobs<unknown>(
+    openPulls.flatMap((p) => [
+      { label: `reviews of #${p.number}`, group: 'reviews', run: () => client.getJson<{ state: string; user: { login: string } }[]>(id, 'pull-reviews', `${base}/pulls/${p.number}/reviews`) },
+      { label: `check runs of #${p.number}`, group: 'check runs', run: () => client.getJson<{ check_runs: { status: string; conclusion: string | null }[] }>(id, 'check-runs', `${base}/commits/${p.head.sha}/check-runs`) },
+      { label: `comments of #${p.number}`, group: 'comments', run: () => client.getAll<{ body: string; created_at: string }>(id, 'pull-comments', `${base}/issues/${p.number}/comments`) },
+    ]),
+    3,
+  );
+  const detailAt = new Map(openPulls.map((p, k) => [p.number, k * 3]));
   const pulls: PullRequest[] = [];
   for (const p of apiPulls) {
     const files = filesByPr.get(p.number) ?? null;
@@ -268,19 +317,20 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
     let qa: PullRequest['qaState'] = 'none';
     let retryCap = false;
     if (p.state === 'open') {
-      const reviews = await optional(`reviews of #${p.number}`, () => client.getJson<{ state: string; user: { login: string } }[]>(id, 'pull-reviews', `${base}/pulls/${p.number}/reviews`), 'reviews');
+      const at = detailAt.get(p.number)!;
+      const reviews = detail.values[at] as FetchResult<{ state: string; user: { login: string } }[]> | null;
       if (reviews) {
         const latest = new Map<string, string>();
         for (const r of reviews.body) latest.set(r.user.login, r.state);
         const states = [...latest.values()];
         review = states.includes('CHANGES_REQUESTED') ? 'changes-requested' : states.includes('APPROVED') ? 'approved' : 'none';
       }
-      const checks = await optional(`check runs of #${p.number}`, () => client.getJson<{ check_runs: { status: string; conclusion: string | null }[] }>(id, 'check-runs', `${base}/commits/${p.head.sha}/check-runs`), 'check runs');
+      const checks = detail.values[at + 1] as FetchResult<{ check_runs: { status: string; conclusion: string | null }[] }> | null;
       if (checks && checks.body.check_runs.length) {
         const runs = checks.body.check_runs;
         ci = runs.some((r) => r.status !== 'completed') ? 'pending' : runs.some((r) => ['failure', 'timed_out', 'cancelled', 'action_required'].includes(r.conclusion ?? '')) ? 'failing' : 'passing';
       }
-      const comments = await optional(`comments of #${p.number}`, () => client.getAll<{ body: string; created_at: string }>(id, 'pull-comments', `${base}/issues/${p.number}/comments`), 'comments');
+      const comments = detail.values[at + 2] as { body: string; created_at: string }[] | null;
       if (comments) {
         qa = parseQaState(comments, p.head.sha);
         retryCap = hasRetryCapComment(comments);
@@ -349,11 +399,13 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
     latestTag = latestVersion((tagsRaw ?? []).map((t) => t.name));
     const dir = await optional('agents', () => client.getJsonOrNull<ApiContent[]>(id, 'contents', `${base}/contents/agents?ref=${encodeURIComponent(trunk)}`));
     if (dir) {
+      const defs = dir.body.filter((x) => x.name.endsWith('.md'));
+      const read = await optionalJobs(defs.map((f) => ({ label: `agent file ${f.name}`, run: () => client.getJsonOrNull<ApiContent>(id, 'contents', `${base}/contents/${f.path}?ref=${encodeURIComponent(trunk)}`) })));
       agents = [];
-      for (const f of dir.body.filter((x) => x.name.endsWith('.md'))) {
-        const file = await optional(`agent file ${f.name}`, () => client.getJsonOrNull<ApiContent>(id, 'contents', `${base}/contents/${f.path}?ref=${encodeURIComponent(trunk)}`));
-        if (file) agents.push(parseAgentFile(f.name, decode(file.body)));
-      }
+      defs.forEach((f, k) => {
+        const file = read.values[k];
+        if (file) agents!.push(parseAgentFile(f.name, decode(file.body)));
+      });
     }
     const manifest = await optional('adopter manifest', () => client.getJsonOrNull<ApiContent>(id, 'contents', `${base}/contents/.github/agent-hub-repos.json?ref=${encodeURIComponent(trunk)}`));
     adopters = manifest ? (parseAdopters(decode(manifest.body))?.repos ?? null) : null;

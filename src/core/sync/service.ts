@@ -24,6 +24,8 @@ export interface SyncServiceOptions {
   db: SqlDb;
   transport: GitHubTransport;
   clock: Clock;
+  /** How many GitHub requests may be on the wire at once. Defaults to the client's own default. */
+  maxInFlight?: number;
 }
 
 /**
@@ -43,7 +45,7 @@ export class SyncService {
   constructor(opts: SyncServiceOptions) {
     this.db = opts.db;
     this.clock = opts.clock;
-    this.client = new GitHubClient(opts.transport, opts.db, opts.clock);
+    this.client = new GitHubClient(opts.transport, opts.db, opts.clock, { maxInFlight: opts.maxInFlight });
   }
 
   get mode() {

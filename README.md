@@ -61,7 +61,7 @@ pnpm test:features
 cd src-tauri && cargo test --lib
 ```
 
-- `pnpm test`: 153 tests in 13 files. Sync, parsers, attention rules, ops panels, the dashboard view model, the live runtime and mode switch, the Rust transport bridge, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove, token entry, switching to live and back).
+- `pnpm test`: 165 tests in 14 files. Sync, parsers, attention rules, ops panels, the dashboard view model, the live runtime and mode switch, the Rust transport bridge, and the UI rendered in jsdom on an in-memory database (selection, filters, failure, stale data, add and remove, token entry, switching to live and back).
 - `pnpm test:features`: 34 Gherkin scenarios, 290 steps. These are the lifecycle rules.
 - `cargo test --lib`: 30 tests for the credential module (mock store), SQLite and the GitHub client (against a local server). One more, `live_smoke`, is marked ignored because it needs the network: `cargo test --lib live_smoke -- --ignored --nocapture`.
 
@@ -129,7 +129,7 @@ These are screenshots of our own interface. Unless a line says "desktop app", th
 In order:
 
 1. **Run `docs/windows-checklist.md`** on a Windows machine, sections 4 and 7 first: Credential Manager, Schannel TLS, and a real fine-grained token. Tick it honestly.
-2. **Make the first live sync cheaper still.** It is 156 requests for the hub, down from 276 (the merged-branch compares are gone). What is left is 61 story files, 43 pull request file lists and the rest. Running a few requests at once would cut the time without changing the count. See [docs/live-github.md](docs/live-github.md#what-it-costs).
+2. **Make the first live sync cheaper still.** It is 156 requests for the hub, down from 276, and about 25 seconds instead of 60 now that four run at a time. What is left: the 43 pull request file lists need a rule for which ones cannot change an answer, and sections that wait on nothing could start earlier. GitHub advises making requests one at a time, so the limit of four is a compromise with its own safeguards. Read [docs/live-github.md](docs/live-github.md#what-it-costs) before raising it.
 3. **Agent events.** Agent Hub adopts the comment marker in [docs/agent-events.md](docs/agent-events.md), then the app parses it and the Agent status panel stops saying Unknown.
 4. **A poll-interval setting, an Issues panel, and a release-gate view** once Agent Hub documents the gate comment format. It is not documented today, so gate failures only show as failed checks.
 5. **CI.** Suggested workflow, not committed: on pull requests and pushes to `main`, run `pnpm install --frozen-lockfile`, `pnpm typecheck`, `pnpm test`, `pnpm test:features`, and `cargo test --lib` in `src-tauri`. Add a Windows runner that also runs `pnpm tauri build --debug --no-bundle`.

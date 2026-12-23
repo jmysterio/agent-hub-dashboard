@@ -65,7 +65,7 @@ Measured with the real engine against two real repositories (`jmysterio/agent-hu
 
 | | Requests | Notes |
 |---|---|---|
-| First sync of the hub | **156** (it was 276) | Counts against GitHub's 5,000 an hour. About a minute in the sandbox I measured in; yours will differ |
+| First sync of the hub | **156** (it was 276) | Counts against GitHub's 5,000 an hour. About 25 seconds, four requests at a time (about 60 seconds one at a time). Measured in the sandbox, yours will differ |
 | First sync of a small repository | 10 | Unchanged |
 | The same syncs again, nothing new on GitHub | 156 and 10, **all answered "not modified"** | GitHub does not count these against the hourly limit |
 
@@ -77,7 +77,27 @@ Where the hub's 156 go: 71 file reads (61 story files and the rest), 43 pull req
 
 **The cache.** Each history page is 375 KB, and storing them whole would have grown the local cache by 3 MB. Only the commit ids are kept (52 KB for all twelve pages), so the cache is smaller than before (about 0.3 MB for compares and history, against 1.5 MB for compares).
 
-**What is still expensive, and what would cut it.** The 61 story files are needed (every story's title and fields come from its file). The 43 pull request file lists decide whether a merged pull request did build work; skipping them needs the classifier to say which ones cannot change an answer, and I have not done that. Requests also run one at a time. Running a few at once would cut the minute without changing the count, at the price of more care about the rate limit.
+**Four at a time.** Requests that do not depend on each other run together: the story files, the pull request file lists, the branch compares, and the reviews, check runs and comments of the open pull requests. At most four are on the wire at once (`DEFAULT_MAX_IN_FLIGHT` in `src/core/github/client.ts`, one place for the whole app). Same 156 requests, in a different order.
+
+| First sync of the hub | One at a time | Four at a time |
+|---|---|---|
+| With the signed-in `gh` command as the transport | 59.3 s | 24.5 s |
+| The real desktop app, through the Rust client | 62.7 s (one run) | 25.1 to 25.9 s (three runs, with two connection pool sizes) |
+
+The Rust client needed no change. A larger connection pool made no measurable difference, so it was left alone.
+
+**GitHub advises against this, so read this part.** GitHub's best-practice page says: "To avoid exceeding secondary rate limits, you should make requests serially instead of concurrently." Its hard cap is 100 at once, and it also limits the total response time per minute (90 seconds of CPU time per 60 of real time, which it says you can estimate from response times). Four at a time is a compromise, not a blessing from GitHub. What stands between that and a problem:
+
+- **A secondary rate limit is obeyed.** GitHub answers 403 or 429 with a `retry-after` header. The app sends nothing until that many seconds have passed (60 if there is no header, which is GitHub's own advice), says so in the sync's error, and goes one at a time for the rest of the session.
+- **A failure stops the queue.** If the network drops, GitHub rejects the credential or a rate limit hits, everything still waiting is cancelled, so the app does not send fifty more requests into the same wall.
+- **The budget counts requests still on the wire.** The remaining-calls number only changes when an answer comes back, so with four in flight the app subtracts the three others before it decides it can afford one more. Answers that arrive out of order cannot raise the count: within a window it keeps the lowest.
+- **A missing permission is asked about once.** The first pull request's reviews, check runs and comments go first, one each. If GitHub refuses one, the rest of that kind are skipped without being sent.
+
+Nothing here has been tried against a real fine-grained token, and a secondary limit cannot be provoked on purpose, so the rails are tested against a stand-in GitHub only. If it misbehaves for you, set `DEFAULT_MAX_IN_FLIGHT` to 1 and requests go one at a time again.
+
+**Proof it changed nothing.** Real hub, the original code (276 requests, one at a time), then this code one at a time and four at a time, then four at a time again: every table is identical in all of them (61 stories, 104 pull requests, 143 branches with their ahead counts and changed files, and the rest), the sync's warnings included. A second sync right after, with four at a time, was 156 of 156 "not modified". `src/core/sync/parallel.test.ts` checks the same on the fixtures, with answers delayed by different amounts so they arrive out of order, and that what is said about a failure comes out in branch order, not arrival order.
+
+**What is still expensive, and what would cut it.** The 61 story files are needed (every story's title and fields come from its file). The 43 pull request file lists decide whether a merged pull request did build work; skipping them needs the classifier to say which ones cannot change an answer, and I have not done that. The time is no longer mostly waiting in line: 156 requests four at a time would be 39 rounds, and a sync takes about as long as 60 requests in a row would (24.5 s at the 0.38 s each that one at a time works out to), because some steps wait on the one before (the branch list, then the commit history, then the compares, then the story files). Starting the sections that depend on nothing earlier (issues, workflow runs, tags, reviews) while those run would fill the gaps. A higher limit would too, which is the one thing I would not do given the advice above.
 
 **While it runs.** The top bar shows "Syncing agent-hub… 59 requests" (a count, because the total is not known in advance; the number is kept out of what a screen reader announces). Until a repository has had its first successful sync, the Attention panel and the Horizon say "waiting for the first sync" instead of "nothing needs you" and "all clear", which the app cannot know yet. A repository just added now appears at once as "Not synced yet" instead of after its sync ends. [Screenshot from the real desktop app](screenshots/desktop-sync-progress.png).
 
@@ -85,7 +105,7 @@ Where the hub's 156 go: 71 file reads (61 story files and the rest), 43 pull req
 
 On Linux, in this repository's tests and by hand:
 
-- 30 Rust tests (17 for the GitHub client and token rules, with a local server standing in for GitHub), 153 TypeScript tests, 34 Gherkin scenarios. Each guarantee above was broken on purpose once to confirm a test notices.
+- 30 Rust tests (17 for the GitHub client and token rules, with a local server standing in for GitHub), 165 TypeScript tests, 34 Gherkin scenarios. Each guarantee above was broken on purpose once to confirm a test notices.
 - The Rust client against the real api.github.com, no token sent by it: status 200, an ETag, a real 304 on the conditional request, list and file routes. `cargo test --lib live_smoke -- --ignored --nocapture`.
 - The real sync engine against real data, with the `gh` command line as the transport (so this run did not exercise the Rust client): the hub and a second repository synced with no warnings, 60 stories placed, a repeat sync fully cached.
 - The Windows-only code type-checks. `cargo check --lib --target x86_64-pc-windows-gnu`, run from Linux with the MinGW cross compiler, compiled `windows-native-keyring-store` (Credential Manager), `schannel` (Windows TLS) and `winreg` (Windows proxy settings) together with our code. That is a compile check on the GNU toolchain only: not MSVC, not linked, not run.
