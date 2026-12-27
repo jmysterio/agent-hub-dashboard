@@ -16,7 +16,7 @@ The solution architect (Agent Hub `agents/solution-architect.md`) adds a row for
 | Pick the pipeline graph's time range | none | docs/requirements/features/pipeline-time-range.feature | Backlog | 2026-12-27 |
 | The activity box shows my priorities | none | docs/requirements/features/priorities-in-activity.feature | Backlog | 2026-12-27 |
 | Edit my priorities from the dashboard | none | docs/requirements/features/edit-priorities.feature | Backlog | 2026-12-27 |
-| Each agent's screen shows its retries | none | docs/requirements/features/agent-retry-graphs.feature | Backlog | 2026-12-27 |
+| Each agent shows its retries, in both looks | none | docs/requirements/features/agent-retry-graphs.feature | Backlog | 2026-12-27 |
 | Put the repo list in my own order | none | docs/requirements/features/reorder-repos.feature | Backlog | 2026-12-27 |
 | Animations wait until I'm looking | none | docs/requirements/features/animations-wait-for-me.feature | Backlog | 2026-12-27 |
 | Adjustable scales on the lifecycle spectrum (Classic) | none | docs/requirements/features/spectrum-axis-scales.feature | Backlog | 2026-12-27 |
