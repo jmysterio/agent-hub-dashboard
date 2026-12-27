@@ -12,7 +12,7 @@ The solution architect (Agent Hub `agents/solution-architect.md`) adds a row for
 | Atmosphere gets its own logo | none | docs/requirements/features/atmosphere-logo.feature | Backlog | 2026-12-27 |
 | The title says Atmosphere in the Atmosphere look | none | docs/requirements/features/atmosphere-title.feature | Backlog | 2026-12-27 |
 | Every GitHub link says where it goes | none | docs/requirements/features/clear-link-labels.feature | Backlog | 2026-12-27 |
-| The releases box shows each repo's Agent Hub version | none | docs/requirements/features/releases-agent-hub-versions.feature | Backlog | 2026-12-27 |
+| Both looks show each repo's Agent Hub version | none | docs/requirements/features/releases-agent-hub-versions.feature | Backlog | 2026-12-27 |
 | Pick the pipeline graph's time range | none | docs/requirements/features/pipeline-time-range.feature | Backlog | 2026-12-27 |
 | The activity box shows my priorities | none | docs/requirements/features/priorities-in-activity.feature | Backlog | 2026-12-27 |
 | Edit my priorities from the dashboard | none | docs/requirements/features/edit-priorities.feature | Backlog | 2026-12-27 |
