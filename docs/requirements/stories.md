@@ -21,3 +21,4 @@ The solution architect (Agent Hub `agents/solution-architect.md`) adds a row for
 | Animations wait until I'm looking | none | docs/requirements/features/animations-wait-for-me.feature | Backlog | 2026-12-27 |
 | Adjustable scales on the lifecycle spectrum (Classic) | none | docs/requirements/features/spectrum-axis-scales.feature | Backlog | 2026-12-27 |
 | "Unclassified" stops looking like a button (Classic) | none | docs/requirements/features/unclassified-label.feature | Backlog | 2026-12-27 |
+| Resize any box by dragging its corner | none | docs/requirements/features/resize-boxes.feature | Backlog | 2026-12-27 |
