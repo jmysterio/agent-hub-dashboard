@@ -1,15 +1,17 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import type { Look } from '../app/runtime';
 
 const LOOKS: [Look, string][] = [['classic', 'Classic'], ['atmosphere', 'Atmosphere']];
 
-/** Set by a press, so the same button is focused again once the other look has replaced this one. */
+/** Set by a press, so the same button is focused again once the other look has replaced this one.
+ * The focus happens while the new look is put on screen (a layout effect), not a moment later, so
+ * focus never sits on the page in between and the check in atmosphere.test.tsx can't race it. */
 let pressed = false;
 
 /** Swaps the whole dashboard between its two looks. Both show the same data. */
 export function LookSwitch({ look, onLook }: { look: Look; onLook: (look: Look) => void }) {
   const current = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (pressed) current.current?.focus();
     pressed = false;
   }, []);
