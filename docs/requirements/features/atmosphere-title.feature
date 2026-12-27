@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: the top left still says Neon Ops after switching to Atmosphere.
 # Marie's design notes: the title type stays the same; any imagery beside it is Marie's call when she designs it, next to the Earth logo story.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: The title says Atmosphere in the Atmosphere look

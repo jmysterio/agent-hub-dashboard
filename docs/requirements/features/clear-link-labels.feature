@@ -14,7 +14,7 @@
 # Also covers: the owner's later ask on the same call, links on the Classic story cards.
 # Why: the text links on records and story cards are easy to click by accident, and nothing says they open GitHub.
 # Marie's design notes: small muted text under the link with a little arrow-out-of-a-box icon, so it reads as "leaves the app" at a glance. The link itself gets a bigger click area so it isn't hit by accident.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Every GitHub link says where it goes

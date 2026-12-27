@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: some boxes need more room than others, and that depends on what I'm watching.
 # Marie's design notes: a small corner grip that shows on hover; while dragging, a thin outline shows the new size, and boxes around it make room instead of overlapping. Each box has a smallest size so its text stays readable.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Resize any box by dragging its corner

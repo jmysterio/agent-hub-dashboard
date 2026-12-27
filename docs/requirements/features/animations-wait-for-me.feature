@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: the weather display's animations play while the dashboard is hidden, so I keep missing them.
 # Marie's design notes: when an animation was held, it plays once on return rather than all the missed ones in a row, so coming back feels calm.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Animations wait until I'm looking

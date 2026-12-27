@@ -15,7 +15,7 @@
 # Marie's design notes: an Edit button beside the box's title; while editing, the text becomes a plain editor and the button reads "Open pull request".
 # Fits with: priorities-in-activity (build that one first) and the priorities hotfix lane idea in Agent Hub.
 # Security review: Vera reviews it (the write token and pushing). Hyma checks it after her.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Edit my priorities from the dashboard

@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: the pipeline graph shows one fixed range, and sometimes a day or a month tells more.
 # Marie's design notes: three small segmented buttons (Day, Week, Month) in the box's corner, in the same style as the look switch.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Pick the pipeline graph's time range

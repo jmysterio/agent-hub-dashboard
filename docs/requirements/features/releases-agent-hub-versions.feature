@@ -14,7 +14,7 @@
 # Also covers: the owner's later answer on the same call, the Classic release monitor: "one row showing the version" per repo, in place of its long list of releases.
 # Why: it should show at a glance which repos are behind on Agent Hub.
 # Marie's design notes: keep the planets and black sun exactly. Each repo is one quiet line; one on the newest version gets the healthy lamp, one behind gets the amber lamp with its version.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Both looks show each repo's Agent Hub version

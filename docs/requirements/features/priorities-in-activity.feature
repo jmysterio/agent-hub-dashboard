@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: what the activity box shows now isn't useful, and the priorities are what the agents work from.
 # Marie's design notes: plain readable text in the box's own frame, numbered like the file, with the file's Updated date at the top.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: The activity box shows my priorities

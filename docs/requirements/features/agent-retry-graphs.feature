@@ -15,7 +15,7 @@
 # Why: the agents' screens look busy but show nothing real.
 # Marie's design notes: keep the scan lines and glow; the graph is a thin green line in the screen's lower half, like an old monitor.
 # Okufre's assumption (for the owner to confirm): a retry is a new push to a pull request after a red check on it, counted for the agent named on that pull request.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Each agent shows its retries, in both looks

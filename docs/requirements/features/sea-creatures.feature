@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: the underwater part is empty, and a little life makes it fun to watch.
 # Marie's design notes: simple dark silhouettes in the existing teal water, like the rest of the art. The shark is small and slow, not scary; the octopus is curled, in a calm colour, on the sea floor to one side.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: A shark and an octopus under the water

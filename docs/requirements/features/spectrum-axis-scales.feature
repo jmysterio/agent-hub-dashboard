@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: the line on the lifecycle spectrum graph runs off the graph.
 # Marie's design notes: small controls in the panel's corner: a Fit button plus a range for each axis, in the Classic look's existing control style.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Adjustable scales on the lifecycle spectrum (Classic)

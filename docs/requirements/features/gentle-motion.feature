@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: a little motion makes the scene feel alive. Low priority (the owner's words on the call).
 # Marie's design notes: slow and quiet, so it never pulls the eye from the stories: a glow that breathes, water that drifts.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: A little motion: a glowing sun and moving water

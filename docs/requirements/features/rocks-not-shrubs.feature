@@ -13,7 +13,7 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: the green shrubs halfway down the page look fake.
 # Marie's design notes: layered rock in the cool greys already used for the rock band, with one or two ledges, so it reads as a cliff that leads down to the sea.
-# Owner's call, 2026-12-27: write them up for the backlog. This waits in the backlog.
+# Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Rocks in place of the shrubs
