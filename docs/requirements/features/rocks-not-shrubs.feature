@@ -15,7 +15,8 @@
 # Marie's design notes: layered rock in the cool greys already used for the rock band, with one or two ledges, so it reads as a cliff that leads down to the sea.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Owner's call, 2026-12-28: "let me work through dashboard bugs before we start on these ones but keep them in back log."
-# Open question before it's ready: the scene is made from licensed Adobe Stock photos (docs/design/atmosphere.md, Art). Where does the new art come from?
+# Art source, the owner, 2026-12-28: new original art made in Adobe Firefly from a few reference images they pick, in place of stock photos. The references are for mood only. Nothing from them is copied into the app.
+# Still parked: it waits for the finished art and for the dashboard bugs. Record the art's source and license in docs/design/atmosphere.md when it's added.
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Rocks in place of the shrubs
