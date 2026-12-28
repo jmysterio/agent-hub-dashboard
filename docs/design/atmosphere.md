@@ -25,6 +25,7 @@ A **thing** is one story, pull request or issue, with all its reasons together. 
 - **Every picture has its fact in text** beside it: lists, a table for the terrain, a line for each change. The canvases are never the only source.
 - **Changing which repositories are shown is not news.** A first sync is one event, not fifty.
 - **A picture changes only when its repository finishes a story.** It still counts if that happened while the app was closed or in Classic. No two repositories share a picture until there are more than ten.
+- **It waits for you.** While the window is minimised or fully covered, every animation holds, in both looks (`src/ui/viewing.ts`). Coming back plays what changed once, from how it looked when you left to how it is now. Lists and counts never wait.
 - **Cheap to run.** 30 frames a second at most, paused when the window is hidden or the column is off screen. If the computer cannot keep up, the photo layers drop to fewer pixels.
 - **Reduced motion:** one still frame and no static bursts. **No WebGL 2:** still photos behind the same wireframe, lists and links.
 - **Loaded on demand.** Classic never downloads this look's code, fonts or art.

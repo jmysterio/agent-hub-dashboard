@@ -1,3 +1,4 @@
+import { isAway, onBack } from './viewing';
 import { WATER_FRAGMENT_SHADER, WATER_VERTEX_SHADER } from './waterShader';
 
 export interface WaterSceneOptions {
@@ -84,7 +85,7 @@ export function startWaterScene(canvas: HTMLCanvasElement, options: WaterSceneOp
   const reduce = typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   let raf = 0;
   let last = 0;
-  const t0 = performance.now();
+  let t0 = performance.now();
   let stopped = false;
   let onScreen = true;
   const observer = typeof IntersectionObserver === 'function' ? new IntersectionObserver((entries) => void (onScreen = entries[entries.length - 1]!.isIntersecting)) : null;
@@ -108,7 +109,7 @@ export function startWaterScene(canvas: HTMLCanvasElement, options: WaterSceneOp
   function frame(now: number): void {
     if (stopped) return;
     raf = requestAnimationFrame(frame);
-    if (document.hidden || !onScreen || now - last < 1000 / fps) return;
+    if (isAway() || !onScreen || now - last < 1000 / fps) return;
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     mood += (target - mood) * Math.min(1, dt * 2.5);
@@ -127,6 +128,11 @@ export function startWaterScene(canvas: HTMLCanvasElement, options: WaterSceneOp
     raf = requestAnimationFrame(frame);
   }
 
+  // The waves carry on from where they were, instead of jumping by the time away.
+  const stopWaiting = onBack((ms) => {
+    t0 += ms;
+    if (last) last += ms;
+  });
   const onLost = (e: Event) => {
     e.preventDefault();
     stopped = true;
@@ -146,6 +152,7 @@ export function startWaterScene(canvas: HTMLCanvasElement, options: WaterSceneOp
     stop() {
       stopped = true;
       cancelAnimationFrame(raf);
+      stopWaiting();
       observer?.disconnect();
       reduce?.removeEventListener?.('change', run);
       canvas.removeEventListener('webglcontextlost', onLost);
