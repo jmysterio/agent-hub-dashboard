@@ -149,7 +149,14 @@ button.danger { color: var(--amber); border-color: rgba(255, 159, 67, .55); }
 p.more { margin: 0; }
 
 /* Spectrum: wireframe terrain from real counts */
-.spectrum-svg { width: 100%; height: auto; display: block; padding: 8px 12px 4px; }
+.scales { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 18px; padding: 8px 12px 0; font: 11.5px/1 var(--mono); color: var(--muted); }
+.scales label { display: inline-flex; align-items: center; gap: 8px; }
+.scales input { width: 110px; height: 24px; margin: 0; accent-color: var(--cyan); cursor: pointer; }
+.scales output { min-width: 4ch; color: var(--text); font-variant-numeric: tabular-nums; }
+.scales button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; }
+.spectrum-view { aspect-ratio: 960 / 250; margin: 8px 12px 4px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.spectrum-view:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.spectrum-svg { height: auto; display: block; }
 .spectrum-svg .grid-line { stroke: rgba(0, 207, 232, .16); stroke-width: 1; stroke-dasharray: 2 4; }
 .spectrum-svg .ridge .fill { fill: rgba(5, 8, 9, .94); }
 .spectrum-svg .ridge .halo { fill: none; stroke: rgba(0, 207, 232, .16); stroke-width: 5; stroke-linejoin: round; }

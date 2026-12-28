@@ -251,7 +251,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
           <AttentionPanel dash={dash} expanded={!!ui.expanded.attention} onToggle={() => toggle('attention')} now={now} />
           <PullsPanel dash={dash} expanded={!!ui.expanded.prs} onToggle={() => toggle('prs')} now={now} />
           <KanbanPanel dash={dash} filters={ui.filters} onFilters={(filters) => change({ filters })} expanded={!!ui.expanded.kanban} onToggle={() => toggle('kanban')} />
-          <SpectrumPanel dash={dash} expanded={!!ui.expanded.spectrum} onToggle={() => toggle('spectrum')} />
+          <SpectrumPanel dash={dash} expanded={!!ui.expanded.spectrum} onToggle={() => toggle('spectrum')} scales={ui.spectrum} onScales={(spectrum) => change({ spectrum })} />
           <PipelinePanel dash={dash} expanded={!!ui.expanded.pipeline} onToggle={() => toggle('pipeline')} now={now} />
           <ReleasePanel dash={dash} expanded={!!ui.expanded.releases} onToggle={() => toggle('releases')} />
           <AgentsPanel dash={dash} expanded={!!ui.expanded.agents} onToggle={() => toggle('agents')} />
