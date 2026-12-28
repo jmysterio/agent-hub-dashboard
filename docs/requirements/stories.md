@@ -22,3 +22,5 @@ The solution architect (Agent Hub `agents/solution-architect.md`) adds a row for
 | Adjustable scales on the lifecycle spectrum (Classic) | none | docs/requirements/features/spectrum-axis-scales.feature | Ready to build | 2026-12-27 |
 | "Unclassified" stops looking like a button (Classic) | none | docs/requirements/features/unclassified-label.feature | Ready to build | 2026-12-27 |
 | Resize any box by dragging its corner | none | docs/requirements/features/resize-boxes.feature | Ready to build | 2026-12-27 |
+| The Windows app updates itself | none | docs/requirements/features/app-updates-itself.feature | Backlog | 2026-12-28 |
+| The Atmosphere page stops growing on a scaled screen | none | docs/requirements/features/scene-keeps-growing.feature | Backlog | 2026-12-28 |
