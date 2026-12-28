@@ -1,4 +1,4 @@
-# Status: draft
+# Status: approved 2026-12-27
 # Epic: none
 # Priority: P2
 # Size: Small
@@ -14,6 +14,13 @@
 # Also covers: the owner's later ask on the same call, links on the Classic story cards.
 # Why: the text links on records and story cards are easy to click by accident, and nothing says they open GitHub.
 # Marie's design notes: small muted text under the link with a little arrow-out-of-a-box icon, so it reads as "leaves the app" at a glance. The link itself gets a bigger click area so it isn't hit by accident.
+# Design: (Marie, 2026-12-27)
+#   Every link is two lines: the link, then a small muted line with an arrow-out-of-a-box icon.
+#     PR #21                                  (link colour, 4 px of extra click area all round)
+#     [icon] Opens pull request on GitHub     (10.5 px, muted, not clickable)
+#   The link names the thing ("PR #21", "Story file"), the line says what happens. No link says "Open on GitHub" twice.
+#   Other GitHub links follow the same words: workflow run, repository, token form.
+#   In a list row the line starts under the link and may wrap; it never pushes the row's title away.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
