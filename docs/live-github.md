@@ -33,7 +33,7 @@ A classic token also works, but classic tokens that can read private repositorie
 
 ## What it reads
 
-Every request is a GET. For each repository: the repository, branches, open and recently closed pull requests, their files, reviews and check runs, comments, issues, workflow runs, tags, and a handful of files (the story table (`docs/requirements/stories.md`) and feature files, `AGENT-HUB.md`, the `agents/` folder, the hub's adopter list). Two extras: `/user` for the connection test, and `/user/repos` for suggestions.
+Every request is a GET. For each repository: the repository, branches, open and recently closed pull requests, their files, reviews and check runs, comments, issues, workflow runs, tags, and a handful of files (the story table (`docs/requirements/stories.md`) and feature files, `AGENT-HUB.md`, the `agents/` folder, the hub's `priorities.md` and adopter list). Two extras: `/user` for the connection test, and `/user/repos` for suggestions.
 
 ### Which permission each request needs
 

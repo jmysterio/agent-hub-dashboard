@@ -218,7 +218,8 @@ export function ConnectionPanel({ desktop, live, expanded, onToggle, onSwitch }:
             <h3>Make a read-only token</h3>
             <ol>
               <li>
-                Open <ExtLink href={TOKEN_PAGE}>GitHub’s token form</ExtLink>. It arrives filled in: a name, a 60-day expiry, and Read-only access to Metadata, Contents, Pull requests, Issues and Actions.
+                <ExtLink href={TOKEN_PAGE} before="Open " after=".">GitHub’s token form</ExtLink>
+                It arrives filled in: a name, a 60-day expiry, and Read-only access to Metadata, Contents, Pull requests, Issues and Actions.
               </li>
               <li>Resource owner: the account that owns the repositories. An organization’s repositories need that organization here, and it may have to approve the token.</li>
               <li>Repository access: choose “Only select repositories” and pick the ones you want to watch. GitHub cannot fill this in for you.</li>

@@ -48,6 +48,12 @@ export function AttentionPanel({ dash, expanded, onToggle, now }: { dash: Dashbo
   );
 }
 
+/** Names the page the link opens. An unclear story links to its file even when it has a pull request. */
+function linkName(item: AttentionItem): string {
+  if (item.kind === 'unclear-story') return 'Story file';
+  return item.prNumber ? `PR #${item.prNumber}` : item.issueNumber ? `Issue #${item.issueNumber}` : 'Workflow run';
+}
+
 function AttentionRow({ item, now }: { item: AttentionItem; now: Date }) {
   const lamp = LAMP[item.kind];
   const chip = LABEL_CHIP[item.kind];
@@ -64,7 +70,7 @@ function AttentionRow({ item, now }: { item: AttentionItem; now: Date }) {
           <i style={{ width: `${Math.max(2, ageFraction(item.lastActivity, now) * 100)}%` }} />
         </div>
         <span>{ageLabel(item.lastActivity, now)}</span>
-        {item.htmlUrl ? <ExtLink href={item.htmlUrl}>Open on GitHub</ExtLink> : <span className="muted">Not on GitHub</span>}
+        {item.htmlUrl ? <ExtLink href={item.htmlUrl}>{linkName(item)}</ExtLink> : <span className="muted">Not on GitHub</span>}
       </div>
       <div className="why">
         <span className="chip">{repoName(item.repoId)}</span>

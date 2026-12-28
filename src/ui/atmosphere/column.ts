@@ -3,6 +3,7 @@ import { LAYERS, loadImage, type LayerName } from './art';
 import { ball, prefersStill, stroke, type Pt, type Tone } from './canvas';
 import { ballSize, berth, drawBolt, drawWires, LAYER, makeBolt, makePainter, TOWER, type Bolt, type Painter, type Sky } from './columnScene';
 import type { SkyChange } from './sky';
+import { isAway, onBack } from '../viewing';
 
 export interface ColumnBall {
   key: string;
@@ -80,7 +81,7 @@ export function startColumn(els: ColumnElements, options: ColumnOptions = {}): C
   /** Photo resolution. Steps down if the computer cannot keep up. */
   let quality = 1.5;
   let slow = 0;
-  const started = performance.now();
+  let started = performance.now();
   let nextLightning = started + 5200;
   const sky: Sky = { storm: 0, rain: 0, fog: 0, swell: 0, glow: 0, flash: 0, bloom: 0, heat: 0, power: still ? 1.2 : 0, fx: 250, fy: 210 };
   const push = { rain: 0, fog: 0, swell: 0, glow: 0, bloom: 0, heat: 0 };
@@ -193,7 +194,7 @@ export function startColumn(els: ColumnElements, options: ColumnOptions = {}): C
     raf = 0;
     if (stopped) return;
     if (!still) schedule();
-    if (!still && (document.hidden || !onScreen || now - last < FRAME_MS)) return;
+    if (!still && (isAway() || !onScreen || now - last < FRAME_MS)) return;
     const gap = now - last;
     last = now;
     keepUp(gap);
@@ -334,6 +335,15 @@ export function startColumn(els: ColumnElements, options: ColumnOptions = {}): C
     painter = null;
     options.onStill?.();
   };
+  // Time away doesn't count: a ball halfway to its layer, a bolt and the clouds all carry on from where they were.
+  const stopWaiting = onBack((ms) => {
+    started += ms;
+    nextLightning += ms;
+    last += ms;
+    for (const s of shown.values()) if (s.trip) s.trip.at += ms;
+    for (const b of bolts) b.at += ms;
+    schedule();
+  });
   const onScroll = () => {
     if (still) nudge();
   };
@@ -378,6 +388,7 @@ export function startColumn(els: ColumnElements, options: ColumnOptions = {}): C
     stop() {
       stopped = true;
       cancelAnimationFrame(raf);
+      stopWaiting();
       seen?.disconnect();
       resized?.disconnect();
       window.removeEventListener('resize', size);

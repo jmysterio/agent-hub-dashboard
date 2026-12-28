@@ -6,18 +6,19 @@ import type { SqlDb } from '../core/db/sqldb';
 import { parseRepoName } from '../core/sync/store';
 import { AttentionPanel } from './AttentionPanel';
 import { ConnectionPanel } from './ConnectionPanel';
-import { EventsPanel } from './EventsPanel';
 import { FixtureDrawer } from './FixtureDrawer';
 import { HorizonPanel } from './Horizon';
 import { KanbanPanel } from './KanbanPanel';
 import { AgentsPanel, PipelinePanel, ReleasePanel } from './OpsPanels';
 import { Panel } from './Panel';
+import { PrioritiesPanel } from './PrioritiesPanel';
 import { PullsPanel } from './PullsPanel';
 import { ReposPanel } from './ReposPanel';
 import { SpectrumPanel } from './SpectrumPanel';
 import { SyncBar } from './SyncBar';
 import type { SyncProgress } from '../core/sync/service';
 import { SystemCheck } from './SystemCheck';
+import { useAway } from './viewing';
 
 /** Loaded only when it is used, so the classic look does not pay for the other one's art and fonts. */
 const Atmosphere = lazy(() => import('./atmosphere/Atmosphere'));
@@ -139,6 +140,8 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   const onMonitors = useCallback((monitors: Record<string, Monitor>) => void change({ monitors }), [change]);
   const discover = useCallback(() => (rt ? rt.discover() : Promise.resolve([])), [rt]);
   useEffect(() => void (document.documentElement.dataset.look = ui.look), [ui.look]);
+  const away = useAway();
+  useEffect(() => void document.documentElement.toggleAttribute('data-away', away), [away]); // app.css pauses every CSS animation on it
 
   const onLook = (look: Look) => {
     change({ look });
@@ -251,12 +254,12 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
           <AttentionPanel dash={dash} expanded={!!ui.expanded.attention} onToggle={() => toggle('attention')} now={now} />
           <PullsPanel dash={dash} expanded={!!ui.expanded.prs} onToggle={() => toggle('prs')} now={now} />
           <KanbanPanel dash={dash} filters={ui.filters} onFilters={(filters) => change({ filters })} expanded={!!ui.expanded.kanban} onToggle={() => toggle('kanban')} />
-          <SpectrumPanel dash={dash} expanded={!!ui.expanded.spectrum} onToggle={() => toggle('spectrum')} />
+          <SpectrumPanel dash={dash} expanded={!!ui.expanded.spectrum} onToggle={() => toggle('spectrum')} scales={ui.spectrum} onScales={(spectrum) => change({ spectrum })} />
           <PipelinePanel dash={dash} expanded={!!ui.expanded.pipeline} onToggle={() => toggle('pipeline')} now={now} />
           <ReleasePanel dash={dash} expanded={!!ui.expanded.releases} onToggle={() => toggle('releases')} />
           <AgentsPanel dash={dash} expanded={!!ui.expanded.agents} onToggle={() => toggle('agents')} />
           {connection}
-          <EventsPanel dash={dash} expanded={!!ui.expanded.events} onToggle={() => toggle('events')} now={now} />
+          <PrioritiesPanel priorities={dash.priorities} expanded={!!ui.expanded.priorities} onToggle={() => toggle('priorities')} />
           {system}
         </main>
       </div>

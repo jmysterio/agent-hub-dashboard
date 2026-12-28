@@ -65,6 +65,12 @@ button.action { font: 500 13px var(--mono); color: var(--cyan); background: none
 .check-list li { display: grid; grid-template-columns: 14px 230px 1fr; gap: 12px; align-items: center; font-size: 14px; }
 pre { overflow: auto; max-height: 240px; font-size: 12px; }
 
+/* A link and the line that says where it goes. Used by both looks. */
+.ext { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; vertical-align: top; }
+.ext a { display: inline-block; padding: 4px 6px; margin: -4px -6px; } /* a bigger target, without moving anything */
+.goes { display: inline-flex; gap: 5px; align-items: baseline; font: 10.5px/1.3 var(--mono); color: var(--muted); }
+.goes svg { flex: none; width: 9px; height: 9px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+
 /* Attention */
 .items { list-style: none; margin: 0; padding: 0; }
 .item { display: grid; grid-template-columns: 12px minmax(0, 1fr) 132px; gap: 4px 12px; padding: 10px 12px; border-bottom: 1px solid rgba(0, 207, 232, .12); align-items: start; }
@@ -82,6 +88,12 @@ pre { overflow: auto; max-height: 240px; font-size: 12px; }
 .pr { padding: 9px 12px; border-bottom: 1px solid rgba(0, 207, 232, .12); display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 3px 8px; }
 .pr:last-child { border-bottom: 0; }
 .pr .num { font: 12px/1.4 var(--mono); color: var(--cyan); }
+.pr .ext, .pr .ext-line { display: contents; }
+.pr .num { grid-area: 1 / 1; }
+.pr .t { grid-area: 1 / 2; }
+.pr .when { grid-area: 1 / 3; }
+.pr .goes { grid-area: 2 / 1 / auto / 4; }
+.pr .b { grid-row: 3; }
 .pr .t { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pr .b { grid-column: 2 / 4; font: 11px/1.4 var(--mono); color: var(--muted); display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; }
 .pr .when { font: 11px/1.4 var(--mono); color: var(--muted); }
@@ -149,7 +161,14 @@ button.danger { color: var(--amber); border-color: rgba(255, 159, 67, .55); }
 p.more { margin: 0; }
 
 /* Spectrum: wireframe terrain from real counts */
-.spectrum-svg { width: 100%; height: auto; display: block; padding: 8px 12px 4px; }
+.scales { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 18px; padding: 8px 12px 0; font: 11.5px/1 var(--mono); color: var(--muted); }
+.scales label { display: inline-flex; align-items: center; gap: 8px; }
+.scales input { width: 110px; height: 24px; margin: 0; accent-color: var(--cyan); cursor: pointer; }
+.scales output { min-width: 4ch; color: var(--text); font-variant-numeric: tabular-nums; }
+.scales button { font: inherit; color: var(--cyan); background: none; border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; }
+.spectrum-view { aspect-ratio: 960 / 250; margin: 8px 12px 4px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.spectrum-view:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.spectrum-svg { height: auto; display: block; }
 .spectrum-svg .grid-line { stroke: rgba(0, 207, 232, .16); stroke-width: 1; stroke-dasharray: 2 4; }
 .spectrum-svg .ridge .fill { fill: rgba(5, 8, 9, .94); }
 .spectrum-svg .ridge .halo { fill: none; stroke: rgba(0, 207, 232, .16); stroke-width: 5; stroke-linejoin: round; }
@@ -170,20 +189,20 @@ p.more { margin: 0; }
 .plain { list-style: none; margin: 0; padding: 0; }
 .plain > li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-bottom: 1px solid rgba(0, 207, 232, .12); font-size: 13px; }
 .plain > li:last-child { border-bottom: 0; }
-.plain > li.stack { flex-direction: column; gap: 4px; }
 .plain .lamp { margin-top: 5px; }
 .plain .grow { flex: 1; min-width: 0; }
-.plain .row { display: flex; justify-content: space-between; gap: 8px; width: 100%; align-items: baseline; }
 .plain .strong { font-weight: 500; }
 .plain .sub { display: flex; gap: 4px 10px; align-items: center; flex-wrap: wrap; font: 11px/1.5 var(--mono); color: var(--muted); }
 .plain .when { font: 11px var(--mono); color: var(--muted); flex: none; }
 .note { margin: 0; padding: 10px 12px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 
-/* Activity */
-.feed { list-style: none; margin: 0; padding: 0; }
-.feed li { display: flex; gap: 8px; align-items: baseline; padding: 8px 12px; border-bottom: 1px solid rgba(0, 207, 232, .12); font-size: 12.5px; }
-.feed li:last-child { border-bottom: 0; }
-.feed .when { font: 11px var(--mono); color: var(--muted); flex: none; min-width: 42px; }
+/* Priorities */
+.priorities { padding: 12px 16px 14px; font-size: 14px; line-height: 1.5; }
+.priorities ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-width: 76ch; }
+.priorities ol ol { margin-top: 6px; gap: 4px; }
+.priorities li { display: grid; grid-template-columns: 24px 1fr; overflow-wrap: anywhere; }
+.priorities .n { font: 12px/21px var(--mono); color: var(--muted); }
+.priorities b { font-weight: 600; }
 
 /* Fixtures drawer */
 .fixtures { margin: 12px 20px 0; border-color: rgba(167, 139, 250, .45); }
@@ -199,6 +218,9 @@ p.more { margin: 0; }
 .horizon canvas, .horizon-fallback { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .horizon-fallback { background: linear-gradient(#050809, #0a1417 62%, #050809); }
 .horizon-fallback[data-mood="dusk"] { background: linear-gradient(#0b0705, #2a1507 55%, #050809); }
+
+/* Nobody can see the page: hold every CSS animation until they can. The canvas ones hold in viewing.ts. */
+:root[data-away] *, :root[data-away] *::before, :root[data-away] *::after { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 

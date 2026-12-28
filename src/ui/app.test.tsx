@@ -48,7 +48,7 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     expect(screen.getByText('Fixture mode')).toBeTruthy();
     expect(screen.getByText(/Synced (just now|\d+ min ago)/)).toBeTruthy();
     expect(screen.getByText(/API [\d,]+ left/)).toBeTruthy();
-    for (const name of ['Horizon', 'Repositories', 'Attention required', 'Pull requests', 'Story lifecycle', 'Lifecycle spectrum', 'Pipeline health', 'Release monitor', 'Agent status', 'Activity', 'System check']) expect(region(name)).toBeTruthy();
+    for (const name of ['Horizon', 'Repositories', 'Attention required', 'Pull requests', 'Story lifecycle', 'Lifecycle spectrum', 'Pipeline health', 'Release monitor', 'Agent status', 'Priorities', 'System check']) expect(region(name)).toBeTruthy();
     const n = Number(countText());
     expect(n).toBeGreaterThan(5);
     expect(within(region('Horizon')).getByText(`${n} items need you`)).toBeTruthy();
@@ -83,11 +83,11 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     await user.click(within(attention()).getByRole('button', { name: 'Collapse' }));
     expect(within(attention()).getByRole('button', { name: 'Expand' }).getAttribute('aria-expanded')).toBe('false');
     expect(within(kanban()).getByRole('button', { name: 'Collapse' }).getAttribute('aria-expanded')).toBe('true'); // others stay open
-    await user.click(within(region('Activity')).getByRole('button', { name: 'Expand' }));
+    await user.click(within(region('System check')).getByRole('button', { name: 'Expand' }));
     cleanup();
     await boot(open);
     expect(within(region('Attention required')).getByRole('button', { name: 'Expand' })).toBeTruthy();
-    expect(within(region('Activity')).getByRole('button', { name: 'Collapse' })).toBeTruthy();
+    expect(within(region('System check')).getByRole('button', { name: 'Collapse' })).toBeTruthy();
     expect(within(region('Story lifecycle')).getByRole('button', { name: 'Collapse' })).toBeTruthy();
   });
 
@@ -198,7 +198,7 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     await waitFor(() => expect(screen.getByText(/Sync failed for 4 repositories/)).toBeTruthy(), { timeout: 10_000 });
   });
 
-  it('notices an upstream change on the next refresh, moves the story, and records the event', async () => {
+  it('notices an upstream change on the next refresh and moves the story', async () => {
     const { open } = await fresh();
     const user = await boot(open);
     const attn = () => region('Attention required');
@@ -209,8 +209,6 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     await waitFor(() => expect(within(attn()).queryAllByText(/#21 Orbit decay alerts/).length).toBe(0), { timeout: 10_000 });
     const col = (name: RegExp) => within(region('Story lifecycle')).getByRole('region', { name });
     expect(col(/^Done/).querySelector('[data-story="orbit-decay-alerts"]')).toBeTruthy();
-    await user.click(within(region('Activity')).getByRole('button', { name: 'Expand' }));
-    expect(within(region('Activity')).getAllByText(/orbit-decay-alerts|#21/).length).toBeGreaterThan(0);
   });
 
   it('adds a repository from the fixtures, rejects nonsense, and removes it only after confirmation', async () => {
@@ -256,22 +254,52 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     expect(smoothPath([[0, 10], [10, 0], [20, 10]])).toMatch(/^M0\.0 10\.0 C.* C.*$/);
   });
 
+  it('The priorities show, read only', async () => {
+    const { open } = await fresh();
+    const user = await boot(open);
+    const box = region('Priorities');
+    expect(within(box).getByText(/Updated 2026-12-19/)).toBeTruthy();
+    const rows = within(box).getAllByRole('listitem');
+    expect(rows).toHaveLength(5);
+    expect(rows[1]!.textContent).toBe('1.Fix the failing Rulebook check.');
+    expect(rows[3]!.textContent).toBe('2.Weather Loom: move it to the newest Agent Hub.');
+    expect(within(rows[3]!).getByText('Weather Loom').tagName).toBe('B');
+    expect(rows[0]!.textContent).toContain('Orbit Watch (orbit-watch)'); // no stray marks
+    expect(screen.queryByRole('region', { name: 'Activity' })).toBeNull();
+    expect(box.textContent).not.toMatch(/First sync|Synced/); // the old feed
+    // Read only
+    const list = box.querySelector('.priorities')!;
+    expect(list.querySelector('a, button, input, textarea, select, [contenteditable]')).toBeNull();
+    const before = list.innerHTML;
+    await user.click(rows[4]!);
+    await user.keyboard('x');
+    expect(list.innerHTML).toBe(before);
+  });
+
   it('shows the app clock in the header', async () => {
     const { open } = await fresh();
     await boot(open);
     expect(screen.getByTitle(/Fixture clock/).textContent).toMatch(/^\d\d:\d\d UTC$/);
   });
 
-  it('shows pipeline health, the release waiting to ship, and agent status as Unknown with the reason', async () => {
+  it('Classic shows one row per repo', async () => {
+    const { open } = await fresh();
+    await boot(open);
+    const releases = region('Release monitor');
+    const rows = within(releases).getAllByRole('listitem');
+    expect(rows.map((r) => r.textContent)).toEqual(['weather-loomv2026.12.17d, v2026.12.19 is out', 'agent-hubAgent Hub itself, v2026.12.19', 'clean-slateDoesn’t follow Agent Hub', 'orbit-watchv2026.12.19, newest']);
+    expect(within(rows[0]!).getByRole('img', { name: 'Behind' })).toBeTruthy();
+    expect(within(rows[3]!).getByRole('img', { name: 'On the newest' })).toBeTruthy();
+    expect(within(releases).getByText('1 behind', { selector: '.amber-text' })).toBeTruthy();
+    expect(releases.textContent).not.toMatch(/latest tag|Release branches|#26|draft/); // the old list
+  });
+
+  it('shows pipeline health and agent status as Unknown with the reason', async () => {
     const { open } = await fresh();
     await boot(open);
     const pipeline = within(region('Pipeline health')).getAllByRole('listitem');
     expect(pipeline[0]!.textContent).toContain('Rulebook check'); // failures first
     expect(within(region('Pipeline health')).getByText(/failing/, { selector: '.amber-text' })).toBeTruthy();
-    const releases = region('Release monitor');
-    expect(within(releases).getByText('#26')).toBeTruthy();
-    expect(within(releases).getByText('draft')).toBeTruthy();
-    expect(within(releases).getByText('latest tag v2026.12.19')).toBeTruthy();
     const agents = region('Agent status');
     expect(within(agents).getAllByText('Status: Unknown')).toHaveLength(6);
     expect(within(agents).getByText(/No agent events yet/)).toBeTruthy();

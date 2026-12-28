@@ -1,3 +1,4 @@
+import type { HubVersionState } from '../core/agenthub/versions';
 import type { Dashboard } from '../core/dashboard';
 import type { PipelineState } from '../core/ops';
 import { ageLabel, repoName } from './format';
@@ -39,27 +40,35 @@ export function PipelinePanel({ dash, expanded, onToggle, now }: { dash: Dashboa
   );
 }
 
+export const VERSION_LAMP: Record<HubVersionState, [LampKind, string]> = {
+  behind: ['wait', 'Behind'],
+  newest: ['ok', 'On the newest'],
+  hub: ['ok', 'Agent Hub itself'],
+  unknown: ['unknown', 'Not known'],
+  'not-following': ['unknown', 'Not following Agent Hub'],
+};
+
+/** One row per repository: which Agent Hub version it names, and whether a newer one is out. */
 export function ReleasePanel({ dash, expanded, onToggle }: { dash: Dashboard; expanded: boolean; onToggle: () => void }) {
-  const waiting = dash.releases.reduce((n, r) => n + r.openReleasePulls.length, 0);
+  const count = (state: HubVersionState) => dash.versions.filter((v) => v.state === state).length;
+  const behind = count('behind');
   return (
-    <Panel id="releases" title="Release monitor" className="releases" expanded={expanded} onToggle={onToggle} meta={waiting ? <span className="amber-text">{waiting} open</span> : 'none open'}>
-      <ul className="plain scroll" aria-label="Releases by repository">
-        {dash.releases.map((r) => (
-          <li key={r.repoId} className="stack">
-            <div className="row"><span className="strong">{repoName(r.repoId)}</span><span className="muted mono">{r.latestTag ? `latest tag ${r.latestTag}` : 'no tags'}</span></div>
-            {r.openReleasePulls.map((p) => (
-              <div className="sub" key={p.number}>
-                <Lamp kind={p.draft ? 'unknown' : 'wait'} label={p.draft ? 'Draft release pull request' : 'Release pull request waiting for you'} />
-                <ExtLink href={p.htmlUrl}>#{p.number}</ExtLink>
-                <span>{p.headRef} into {p.baseRef}</span>
-                <span>{p.draft ? 'draft' : 'ready to merge'}</span>
-                {p.ciState === 'failing' && <span className="amber-text">checks failing</span>}
-              </div>
-            ))}
-            <div className="sub muted">{r.releaseBranches.length ? `Release branches: ${r.releaseBranches.join(', ')}` : 'No release branch open'}</div>
-          </li>
-        ))}
-      </ul>
+    <Panel id="releases" title="Release monitor" className="releases" expanded={expanded} onToggle={onToggle} meta={behind ? <span className="amber-text">{behind} behind</span> : count('unknown') ? `${count('unknown')} not known` : count('newest') ? 'all on the newest' : ''}>
+      {dash.versions.length === 0 ? (
+        <p className="empty">No repositories are being watched yet.</p>
+      ) : (
+        <ul className="plain scroll" aria-label="Agent Hub version by repository">
+          {dash.versions.map((v) => {
+            const [lamp, word] = VERSION_LAMP[v.state];
+            return (
+              <li key={v.repoId}>
+                <Lamp kind={lamp} label={word} />
+                <div className="grow"><span className="strong">{repoName(v.repoId)}</span><div className={`sub ${v.state === 'behind' ? 'amber-text' : ''}`}>{v.text}</div></div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </Panel>
   );
 }

@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SqlDb } from '../../core/db/sqldb';
 import { openSqlJs } from '../../core/db/sqljs';
+import { inBrowser } from '../../testing/browser';
 import { App } from '../App';
 
 // Scenario names match docs/requirements/features/atmosphere-look.feature.
@@ -62,8 +63,8 @@ describe('Atmosphere look', () => {
     await screen.findByRole('region', { name: 'Attention required' }, LONG);
     await synced();
     // Leave the classic look in a state worth remembering.
-    await user.click(within(screen.getByRole('region', { name: 'Activity' })).getByRole('button', { name: /Collapse|Expand/ }));
-    const activity = within(screen.getByRole('region', { name: 'Activity' })).getByRole('button', { name: /Collapse|Expand/ }).textContent;
+    await user.click(within(screen.getByRole('region', { name: 'System check' })).getByRole('button', { name: /Collapse|Expand/ }));
+    const systemCheck = within(screen.getByRole('region', { name: 'System check' })).getByRole('button', { name: /Collapse|Expand/ }).textContent;
     const repos = [...document.querySelectorAll('.repolist .name')].map((x) => x.textContent);
 
     await user.click(screen.getByRole('button', { name: 'Atmosphere' }));
@@ -79,9 +80,24 @@ describe('Atmosphere look', () => {
     await needs();
     expect(screen.getByRole('button', { name: 'Atmosphere' }).getAttribute('aria-pressed')).toBe('true');
     await user.click(screen.getByRole('button', { name: 'Classic' }));
-    for (const name of ['Horizon', 'Repositories', 'Attention required', 'Pull requests', 'Story lifecycle', 'Lifecycle spectrum', 'Pipeline health', 'Release monitor', 'Agent status', 'Activity', 'System check']) expect(screen.getByRole('region', { name })).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Activity' })).getByRole('button', { name: /Collapse|Expand/ }).textContent).toBe(activity);
+    for (const name of ['Horizon', 'Repositories', 'Attention required', 'Pull requests', 'Story lifecycle', 'Lifecycle spectrum', 'Pipeline health', 'Release monitor', 'Agent status', 'Priorities', 'System check']) expect(screen.getByRole('region', { name })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'System check' })).getByRole('button', { name: /Collapse|Expand/ }).textContent).toBe(systemCheck);
     expect(document.documentElement.dataset.look).toBe('classic');
+  }, 40_000);
+
+  // docs/requirements/features/atmosphere-title.feature
+  it('The title follows the look', async () => {
+    const user = userEvent.setup();
+    render(<App open={await fresh()} />);
+    await screen.findByRole('region', { name: 'Attention required' }, LONG);
+    const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+    expect(title()).toBe('NEON//OPS');
+    await user.click(screen.getByRole('button', { name: 'Atmosphere' }));
+    await needs();
+    expect(title()).toBe('Atmosphere');
+    await user.click(screen.getByRole('button', { name: 'Classic' }));
+    await screen.findByRole('region', { name: 'Attention required' }, LONG);
+    expect(title()).toBe('NEON//OPS');
   }, 40_000);
 
   it('The weather follows what needs me', async () => {
@@ -129,6 +145,31 @@ describe('Atmosphere look', () => {
     expect(within(layer('In progress')).getByRole('button', { name: 'Telemetry export' }).closest('li')!.className).toBe('fresh');
   }, 40_000);
 
+  // docs/requirements/features/animations-wait-for-me.feature
+  it('Hidden, the news waits, and it plays when I come back', async () => {
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    const setHidden = (on: boolean) => act(() => { hidden = on; document.dispatchEvent(new Event('visibilitychange')); });
+    try {
+      const user = await atmosphere();
+      const building = count('In progress');
+      setHidden(true);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(true);
+      await upstream(user, 'Start building Telemetry export');
+      await waitFor(() => expect(count('In progress')).toBe(building + 1), LONG); // the facts never wait
+      expect(news()).toBe('');
+      setHidden(false);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(false);
+      expect(news()).toBe('Lightning. Work started on Telemetry export.');
+      await user.click(screen.getByRole('button', { name: 'Classic' }));
+      setHidden(true);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(true);
+    } finally {
+      delete (document as { hidden?: boolean }).hidden;
+      document.documentElement.removeAttribute('data-away');
+    }
+  }, 40_000);
+
   it('A task is completed', async () => {
     const user = await atmosphere();
     await waitFor(() => expect(Object.values(pictures()).every(Boolean)).toBe(true));
@@ -152,7 +193,7 @@ describe('Atmosphere look', () => {
     const before = pictures();
     await user.click(screen.getByRole('button', { name: 'Classic' }));
     await upstream(user, 'Merge orbit-watch PR #21');
-    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Activity' })).getAllByText(/Orbit decay alerts/).length).toBeGreaterThan(0), LONG);
+    await waitFor(() => expect(screen.getByRole('region', { name: /^Done/ }).querySelector('[data-story="orbit-decay-alerts"]')).toBeTruthy(), LONG);
     cleanup();
     render(<App open={open} />);
     await user.click(await screen.findByRole('button', { name: 'Atmosphere' }, LONG));
@@ -178,6 +219,27 @@ describe('Atmosphere look', () => {
     expect(pictures()).toMatchObject(before);
   }, 40_000);
 
+  it('The priorities show, read only', async () => {
+    const user = await atmosphere();
+    const box = screen.getByRole('region', { name: 'Priorities' });
+    expect(within(box).getByText(/Updated 2026-12-19/)).toBeTruthy();
+    const rows = within(box).getAllByRole('listitem');
+    expect(rows).toHaveLength(5);
+    expect(rows[1]!.textContent).toBe('1.Fix the failing Rulebook check.');
+    expect(rows[3]!.textContent).toBe('2.Weather Loom: move it to the newest Agent Hub.');
+    expect(within(rows[3]!).getByText('Weather Loom').tagName).toBe('B');
+    expect(rows[0]!.textContent).toContain('Orbit Watch (orbit-watch)'); // no stray marks
+    expect(screen.queryByRole('region', { name: 'Activity' })).toBeNull();
+    expect(box.textContent).not.toMatch(/First sync|Synced/); // the old feed
+    // Read only
+    const list = box.querySelector('.priorities')!;
+    expect(list.querySelector('a, button, input, textarea, select, [contenteditable]')).toBeNull();
+    const before = list.innerHTML;
+    await user.click(rows[4]!);
+    await user.keyboard('x');
+    expect(list.innerHTML).toBe(before);
+  }, 40_000);
+
   it('Reduced motion and no WebGL', async () => {
     // There is no WebGL in jsdom, and here the system asks for no motion too.
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }));
@@ -192,6 +254,43 @@ describe('Atmosphere look', () => {
     await waitFor(() => expect(news()).toBe('Lightning. Work started on Telemetry export.'), LONG);
     expect(within(layer('In progress')).getByRole('button', { name: 'Telemetry export' })).toBeTruthy();
   }, 40_000);
+
+  it('The releases box lists each repo and its Agent Hub version', async () => {
+    await atmosphere();
+    const box = screen.getByRole('region', { name: 'Releases' });
+    const rows = within(within(box).getByRole('list', { name: 'Agent Hub version by repository' })).getAllByRole('listitem');
+    expect(rows.map((r) => r.textContent)).toEqual(['weather-loomv2026.12.17d, v2026.12.19 is out', 'agent-hubAgent Hub itself, v2026.12.19', 'clean-slateDoesn’t follow Agent Hub', 'orbit-watchv2026.12.19, newest']);
+    expect(within(rows[0]!).getByRole('img', { name: 'Behind' }).className).toBe('lamp wait');
+    expect(within(rows[3]!).getByRole('img', { name: 'On the newest' }).className).toBe('lamp ok');
+    // The drawing still shows releases, so its facts stay readable to a screen reader.
+    expect(within(within(box).getByRole('table', { name: 'Releases by repository' })).getByRole('row', { name: 'orbit-watch Release held' })).toBeTruthy();
+  }, 40_000);
+
+  it('Many repos scroll', async () => {
+    await atmosphere();
+    const list = screen.getByRole('list', { name: 'Agent Hub version by repository' });
+    expect(list.tabIndex).toBe(0); // so the arrow keys scroll it too
+    // The real list and its real styles, with 24 repos in it, in a real browser: jsdom has no layout.
+    const row = list.querySelector('li')!;
+    for (let n = list.children.length; n < 24; n++) {
+      const more = row.cloneNode(true) as HTMLElement;
+      more.querySelector('b')!.textContent = `repo-${n}`;
+      list.append(more);
+    }
+    const seen = inBrowser<{ box: number; content: number; before: boolean; after: boolean }>({
+      css: readFileSync(resolve(process.cwd(), 'src/ui/atmosphere/atmosphere.css'), 'utf8'),
+      body: `<div class="atmo">${list.outerHTML}</div>`,
+      script: `
+        const list = document.querySelector('.rels');
+        const shows = () => { const [l, r] = [list, list.lastElementChild].map((e) => e.getBoundingClientRect()); return r.top >= l.top && r.bottom <= l.bottom + 1; };
+        const before = shows();
+        list.scrollTop = list.scrollHeight;
+        return { box: list.clientHeight, content: list.scrollHeight, before, after: shows() };`,
+    });
+    expect(seen.box).toBe(300);
+    expect(seen.content).toBeGreaterThan(300);
+    expect(seen).toMatchObject({ before: false, after: true }); // the last repo shows only after scrolling
+  }, 60_000);
 
   it('opens a story from the list of things that need me, and says why it is there', async () => {
     const user = await atmosphere();

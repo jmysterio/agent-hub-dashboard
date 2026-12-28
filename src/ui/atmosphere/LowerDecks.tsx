@@ -3,8 +3,11 @@ import type { Monitor } from '../../app/runtime';
 import type { Dashboard } from '../../core/dashboard';
 import { STATUSES } from '../../core/lifecycle/types';
 import type { PipelineState, ReleaseSummary } from '../../core/ops';
+import { PriorityList } from '../PrioritiesPanel';
 import { ageLabel, repoName } from '../format';
 import { ExtLink } from '../links';
+import { Lamp } from '../Lamp';
+import { VERSION_LAMP } from '../OpsPanels';
 import { signals } from '../PullsPanel';
 import { LAYERS, PICTURES } from './art';
 import { Chart, useImages, type Draw } from './Chart';
@@ -27,7 +30,7 @@ interface Props {
   onConnection: () => void;
 }
 
-/** Everything under the column: pull requests, terrain, releases, then the night sea with the pipeline, connection and activity, then the agents. */
+/** Everything under the column: pull requests, terrain, releases, then the night sea with the pipeline, connection and priorities, then the agents. */
 export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Props) {
   const images = useImages([LAYERS.sea, ...PICTURES]);
   const picture = useCallback((repoId: string) => { const m = monitors[repoId]; return (m && images.get(PICTURES[m.picture % PICTURES.length]!)) ?? null; }, [monitors, images]);
@@ -87,8 +90,15 @@ export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Pr
           <h2 id="a-releases">Releases</h2>
           <p className="sub">A block per repository.{releases[0] && releaseState(releases[0]) === 'held' ? ' A black sun means the nearest one is held.' : ''}</p>
           <Chart draw={blocks} />
-          <ul className="rels scroller" aria-label="Releases by repository">
-            {releases.map((r) => <li key={r.repoId}><b>{repoName(r.repoId)}</b><span><ReleaseLine release={r} /></span></li>)}
+          <div className="sr"><table>
+            <caption>Releases by repository</caption>
+            <tbody>{releases.map((r) => <tr key={r.repoId}><th>{repoName(r.repoId)}</th><td>{releaseWords(r)}</td></tr>)}</tbody>
+          </table></div>
+          <ul className="rels scroller" tabIndex={0} aria-label="Agent Hub version by repository">
+            {dash.versions.map((v) => {
+              const [lamp, word] = VERSION_LAMP[v.state];
+              return <li key={v.repoId}><Lamp kind={lamp} label={word} /><b>{repoName(v.repoId)}</b><span className={v.state === 'behind' ? 'bad' : undefined}>{v.text}</span></li>;
+            })}
           </ul>
         </section>
       </div>
@@ -101,7 +111,7 @@ export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Pr
           <ul className="scroller" aria-label="Latest run of each workflow">
             {runs.map((r) => (
               <li key={`${r.repoId}|${r.name}|${r.branch}`} className={r.state === 'failing' ? 'bad' : ''} title={`${r.branch ?? 'no branch'}, ${r.detail}, ${ageLabel(r.updatedAt, now)} ago`}>
-                {RUN_WORD[r.state]} <ExtLink href={r.htmlUrl}>{r.name}</ExtLink>, {repoName(r.repoId)}
+                <ExtLink href={r.htmlUrl} before={RUN_WORD[r.state] && `${RUN_WORD[r.state]} `} after={`, ${repoName(r.repoId)}`}>{r.name}</ExtLink>
               </li>
             ))}
           </ul>
@@ -115,13 +125,10 @@ export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Pr
           <button type="button" className="key" onClick={onConnection}>Connection settings</button>
         </section>
 
-        <section className="act" aria-labelledby="a-activity">
-          <h2 id="a-activity">Activity</h2>
-          {dash.events.length ? (
-            <ol className="scroller" tabIndex={0} aria-labelledby="a-activity">{dash.events.map((e, i) => <li key={`${e.occurredAt}-${i}`}><i>{ageLabel(e.occurredAt, now)}</i>{e.summary}</li>)}</ol>
-          ) : (
-            <p>No changes noticed yet. After the next sync, moved stories, merged pull requests and failed runs show here.</p>
-          )}
+        <section className="act" aria-labelledby="a-priorities">
+          <h2 id="a-priorities">Priorities</h2>
+          {dash.priorities.updated && <p className="sub">Updated {dash.priorities.updated}</p>}
+          <PriorityList priorities={dash.priorities} className="scroller" />
         </section>
       </div>
 
@@ -142,22 +149,13 @@ export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Pr
   );
 }
 
-function ReleaseLine({ release: r }: { release: ReleaseSummary }) {
-  if (r.openReleasePulls.length) {
-    return (
-      <>
-        {r.openReleasePulls.map((p) => {
-          const why = [p.draft ? 'draft' : null, p.ciState === 'failing' ? 'checks failing' : null].filter(Boolean).join(', ');
-          return (
-            <span key={p.number} className="line">
-              <ExtLink href={p.htmlUrl}>#{p.number}</ExtLink> <b>{p.headRef}</b><br />
-              {why ? <span className="bad">Held: {why}.</span> : <span className="good">Ready for you to merge.</span>}
-            </span>
-          );
-        })}
-      </>
-    );
+/** What the drawing says about a repository's release, in words. */
+function releaseWords(r: ReleaseSummary): string {
+  switch (releaseState(r)) {
+    case 'held': return 'Release held';
+    case 'waiting': return 'Release ready for you to merge';
+    case 'open': return 'Release branch open, no pull request yet';
+    case 'tagged': return `Latest tag ${r.latestTag}, no release open`;
+    case 'none': return 'No release branch, no tags';
   }
-  if (r.releaseBranches.length) return <><b>{r.releaseBranches.join(', ')}</b><br />No release pull request yet</>;
-  return r.latestTag ? <><b>{r.latestTag}</b><br />Latest tag, no release open</> : <>No release branch, no tags</>;
 }

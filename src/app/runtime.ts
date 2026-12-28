@@ -4,9 +4,10 @@ import type { SqlDb } from '../core/db/sqldb';
 import { loadDashboard, NO_FILTERS, DEFAULT_POLL_MS, type Dashboard, type StoryFilters } from '../core/dashboard';
 import { FixtureTransport } from '../core/github/fixture-transport';
 import type { GitHubTransport } from '../core/github/transport';
+import { cleanScales, FIT, type Scales } from '../core/scales';
 import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
 import { SyncService, type SyncOutcome, type SyncProgress } from '../core/sync/service';
-import { loadRepositories, parseRepoName, registerRepository, removeRepository } from '../core/sync/store';
+import { loadRepositories, parseRepoName, PRIORITIES_KEY, registerRepository, removeRepository } from '../core/sync/store';
 
 /** Which of the two dashboards is on screen. */
 export type Look = 'classic' | 'atmosphere';
@@ -28,15 +29,18 @@ export interface UiState {
   expanded: Record<string, boolean>;
   filters: StoryFilters;
   pollSeconds: number;
+  /** The lifecycle spectrum's axis scales in the Classic look. */
+  spectrum: Scales;
 }
 
 export const DEFAULT_UI: UiState = {
   look: 'classic',
   monitors: {},
   selected: [],
-  expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, pipeline: true, releases: true, agents: true, connection: false, events: false, system: false },
+  expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, pipeline: true, releases: true, agents: true, priorities: true, connection: false, system: false },
   filters: NO_FILTERS,
   pollSeconds: DEFAULT_POLL_MS / 1000,
+  spectrum: FIT,
 };
 
 /** Fixture time: starts at the demo date and keeps running, so "2 h ago" means 2 h ago. Controls can jump forward. */
@@ -205,7 +209,7 @@ export async function createRuntime({ db, liveTransport, clock: given, realNow }
       if (!raw) return structuredClone(DEFAULT_UI);
       try {
         const v = JSON.parse(raw) as Partial<UiState>;
-        return { ...structuredClone(DEFAULT_UI), ...v, look: v.look === 'atmosphere' ? 'atmosphere' : 'classic', expanded: { ...DEFAULT_UI.expanded, ...(v.expanded ?? {}) }, filters: { ...NO_FILTERS, ...(v.filters ?? {}) } };
+        return { ...structuredClone(DEFAULT_UI), ...v, look: v.look === 'atmosphere' ? 'atmosphere' : 'classic', expanded: { ...DEFAULT_UI.expanded, ...(v.expanded ?? {}) }, filters: { ...NO_FILTERS, ...(v.filters ?? {}) }, spectrum: cleanScales(v.spectrum) };
       } catch {
         return structuredClone(DEFAULT_UI);
       }
@@ -251,6 +255,7 @@ export async function createRuntime({ db, liveTransport, clock: given, realNow }
         ...tables.map((t) => ({ sql: `DELETE FROM "${t.name}"` })),
         { sql: metaSql, params: [`repos:${mode}`, JSON.stringify(names), now.toISOString()] },
         { sql: 'DELETE FROM app_meta WHERE key = ?', params: [next === 'live' ? 'seeded-live' : 'seeded'] },
+        { sql: 'DELETE FROM app_meta WHERE key LIKE ?', params: [`${PRIORITIES_KEY}%`] },
         { sql: metaSql, params: ['data-mode', next, now.toISOString()] },
         { sql: metaSql, params: ['ui-state', JSON.stringify({ ...ui, selected: [], filters: NO_FILTERS }), now.toISOString()] },
       ]);

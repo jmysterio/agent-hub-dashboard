@@ -184,4 +184,14 @@ describe('live mode: switching, adding repositories, discovery', () => {
     const rows = await db.select<{ key: string; value: string }>('SELECT key, value FROM app_meta');
     expect(rows.some((r) => /token|secret|password|authorization/i.test(r.key + r.value))).toBe(false);
   });
+
+  it('leaves the demo priorities behind when it switches to live data', async () => {
+    const db = await newDb();
+    const { transport, clock } = fakeLive();
+    const rt = await createRuntime({ db, clock, liveTransport: transport });
+    await rt.service.syncAll();
+    expect(await meta(db, 'priorities:demo/agent-hub')).toContain('Orbit Watch');
+    await rt.switchMode('live');
+    expect(await meta(db, 'priorities:demo/agent-hub')).toBeUndefined();
+  });
 });

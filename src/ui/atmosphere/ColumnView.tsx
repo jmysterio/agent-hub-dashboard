@@ -5,6 +5,7 @@ import { STATUSES, type Status } from '../../core/lifecycle/types';
 import type { Story } from '../../core/model';
 import { agentFirstName, repoName } from '../format';
 import { ExtLink } from '../links';
+import { useAway } from '../viewing';
 import { STATUS_COLOR } from './charts';
 import { startColumn, type Column, type ColumnBall } from './column';
 import { fitRows, skyChanges, storyKey, type SkyChange, type Weather } from './sky';
@@ -38,6 +39,7 @@ export function ColumnView({ dash, things, weather, news, fresh, onNews, picked,
   const wires = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const column = useRef<Column | null>(null);
+  const away = useAway();
   const before = useRef(dash);
   const [still, setStill] = useState(false);
   const [rows, setRows] = useState(29);
@@ -68,12 +70,14 @@ export function ColumnView({ dash, things, weather, news, fresh, onNews, picked,
     };
   }, []);
 
+  // While nobody can see it, the column keeps the last data it showed. Coming back compares that with now, so everything missed is one change.
   useEffect(() => {
+    if (away && before.current !== dash) return;
     const changes = before.current === dash ? [] : skyChanges(before.current, dash);
     before.current = dash;
     column.current?.update({ storm: weather.storm, fogged: weather.name === 'Fog', balls, picked, hovered }, changes);
     if (changes.length) onNews(changes);
-  }, [dash, balls, picked, hovered, weather.storm, weather.name, onNews]);
+  }, [dash, balls, picked, hovered, weather.storm, weather.name, onNews, away]);
 
   // A list that grew or shrank moves the names, so the leader lines need one more frame.
   useEffect(() => column.current?.nudge(), [open, rows]);
@@ -167,14 +171,14 @@ function StoryCard({ story: s, dash, thing, onClose }: { story: Story; dash: Das
         <div><dt>State</dt><dd>{status}{CERTAINTY[s.certainty] ? `, ${CERTAINTY[s.certainty]}` : ''}</dd></div>
         <div><dt>Repo</dt><dd>{repoName(s.repoId)}</dd></div>
         {role && <div title="In charge by Agent Hub's process, not from an event log"><dt>Agent</dt><dd>{role}</dd></div>}
-        {s.linkedPr && <div><dt>PR</dt><dd><ExtLink href={pull?.htmlUrl}>#{s.linkedPr}</ExtLink></dd></div>}
+        {s.linkedPr && <div><dt>PR</dt><dd><ExtLink href={pull?.htmlUrl} opens="the pull request">#{s.linkedPr}</ExtLink></dd></div>}
         <div><dt>Branch</dt><dd>{s.branch}</dd></div>
         {s.mergedInto && <div><dt>Merged</dt><dd>into {s.mergedInto === 'release' ? 'a release branch' : 'main'}</dd></div>}
         {s.blockedReason && <div><dt>Blocked</dt><dd>{s.blockedReason}</dd></div>}
         {s.missing.length > 0 && <div><dt>Missing</dt><dd>{s.missing.join(' ')}</dd></div>}
       </dl>
       {s.evidence.length > 0 && <details><summary>Evidence</summary><ul>{s.evidence.map((e) => <li key={e}>{e}</li>)}</ul></details>}
-      {s.htmlUrl && <p><ExtLink href={s.htmlUrl}>Open the story file on GitHub</ExtLink></p>}
+      {s.htmlUrl && <p><ExtLink href={s.htmlUrl}>Story file</ExtLink></p>}
     </section>
   );
 }
