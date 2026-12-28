@@ -6,6 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SqlDb } from '../../core/db/sqldb';
 import { openSqlJs } from '../../core/db/sqljs';
+import { inBrowser } from '../../testing/browser';
 import { App } from '../App';
 
 // Scenario names match docs/requirements/features/atmosphere-look.feature.
@@ -208,11 +209,27 @@ describe('Atmosphere look', () => {
     await atmosphere();
     const list = screen.getByRole('list', { name: 'Agent Hub version by repository' });
     expect(list.tabIndex).toBe(0); // so the arrow keys scroll it too
-    const css = readFileSync(resolve(process.cwd(), 'src/ui/atmosphere/atmosphere.css'), 'utf8');
-    expect(list.className).toBe('rels scroller');
-    expect(css).toMatch(/\.scroller \{ overflow: auto;/);
-    expect(css).toMatch(/\.rels \{[^}]*max-height: 300px;/);
-  }, 40_000);
+    // The real list and its real styles, with 24 repos in it, in a real browser: jsdom has no layout.
+    const row = list.querySelector('li')!;
+    for (let n = list.children.length; n < 24; n++) {
+      const more = row.cloneNode(true) as HTMLElement;
+      more.querySelector('b')!.textContent = `repo-${n}`;
+      list.append(more);
+    }
+    const seen = inBrowser<{ box: number; content: number; before: boolean; after: boolean }>({
+      css: readFileSync(resolve(process.cwd(), 'src/ui/atmosphere/atmosphere.css'), 'utf8'),
+      body: `<div class="atmo">${list.outerHTML}</div>`,
+      script: `
+        const list = document.querySelector('.rels');
+        const shows = () => { const [l, r] = [list, list.lastElementChild].map((e) => e.getBoundingClientRect()); return r.top >= l.top && r.bottom <= l.bottom + 1; };
+        const before = shows();
+        list.scrollTop = list.scrollHeight;
+        return { box: list.clientHeight, content: list.scrollHeight, before, after: shows() };`,
+    });
+    expect(seen.box).toBe(300);
+    expect(seen.content).toBeGreaterThan(300);
+    expect(seen).toMatchObject({ before: false, after: true }); // the last repo shows only after scrolling
+  }, 60_000);
 
   it('opens a story from the list of things that need me, and says why it is there', async () => {
     const user = await atmosphere();
