@@ -206,9 +206,12 @@
   .orbit .key:hover { background: var(--rule); }
   .act { grid-column: 1 / 3; align-self: end; justify-self: start; max-width: 620px; border-left: 2px solid var(--hot); background: #000b; padding: 10px 14px; color: #eef2ff; }
   .act h2 { font-size: 13px; margin-bottom: 6px; }
-  .act ol { max-height: 190px; }
-  .act li { display: grid; grid-template-columns: 62px 1fr; padding: 2px 0; }
-  .act i { font-style: normal; color: #ffce6b; }
+  .act .sub { color: #ffce6b; margin-bottom: 6px; }
+  .act .empty { padding: 0; color: inherit; }
+  .act .priorities { max-height: 190px; padding: 0; font: inherit; }
+  .act .priorities ol { gap: 4px; max-width: none; }
+  .act .priorities .n { font: inherit; color: #ffce6b; }
+  .act .priorities b { font-weight: 400; color: #ffce6b; }
 }
 
 .crew {

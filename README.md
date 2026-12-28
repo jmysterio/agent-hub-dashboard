@@ -20,7 +20,7 @@ There is a second look, **Atmosphere**: the same data as a column of sky, garden
 - **Live GitHub** in the desktop app: save a fine-grained read-only token, press **Use live data**, add your repositories. The token lives in Rust and the credential store and never reaches the page. See [docs/live-github.md](docs/live-github.md).
 - Sync engine with ETags and conditional requests, a SQLite cache, change detection, stale and failed states that keep showing the last good data.
 - The story lifecycle engine: the exact six Agent Hub states, with a certainty level and the evidence behind every answer. 34 Gherkin scenarios.
-- Panels: Horizon, Attention required, Pull requests, Repositories, Story lifecycle (Kanban), Lifecycle spectrum, Pipeline health, Release monitor, Agent status, Activity, System check.
+- Panels: Horizon, Attention required, Pull requests, Repositories, Story lifecycle (Kanban), Lifecycle spectrum, Pipeline health, Release monitor, Agent status, Priorities (the list in Agent Hub's `priorities.md`, read only), System check.
 - Two looks over the same data, Classic and Atmosphere, with a switch that is remembered.
 - A desktop shell (Tauri 2) that stores everything in a local SQLite file. Built and launched on Linux. The browser build runs the same code on sql.js.
 

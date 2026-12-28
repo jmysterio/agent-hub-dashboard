@@ -394,6 +394,7 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
   const isHub = name.toLowerCase() === 'agent-hub';
   let agents: AgentDefinition[] | null = null;
   let adopters: string[] | null = null;
+  let priorities: string | null = null;
   let latestTag: string | null = ctx.hub?.latestTag ?? null;
   if (isHub) {
     latestTag = latestVersion((tagsRaw ?? []).map((t) => t.name));
@@ -407,6 +408,9 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
         if (file) agents!.push(parseAgentFile(f.name, decode(file.body)));
       });
     }
+    const list = await attempt('priorities.md', () => client.getJsonOrNull<ApiContent>(id, 'contents', `${base}/contents/priorities.md?ref=${encodeURIComponent(trunk)}`));
+    if (list.note) warnings.push(list.note);
+    else priorities = list.value ? decode(list.value.body) : '';
     const manifest = await optional('adopter manifest', () => client.getJsonOrNull<ApiContent>(id, 'contents', `${base}/contents/.github/agent-hub-repos.json?ref=${encodeURIComponent(trunk)}`));
     adopters = manifest ? (parseAdopters(decode(manifest.body))?.repos ?? null) : null;
   }
@@ -453,7 +457,7 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
       id, owner, name, fullName, defaultBranch: meta.default_branch, trunk, htmlUrl: meta.html_url, private: meta.private,
       agentHubRole: isHub ? 'hub' : adoption === 'not-adopted' ? 'none' : 'adopter', agentHubVersion: isHub ? latestTag : pinned, adoptionState: adoption, adoptionDetail,
     },
-    stories, pulls, issues, runs, branches, releases, agents, warnings,
+    stories, pulls, issues, runs, branches, releases, agents, priorities, warnings,
     hub: isHub ? { latestTag, adopters } : null,
   };
 }

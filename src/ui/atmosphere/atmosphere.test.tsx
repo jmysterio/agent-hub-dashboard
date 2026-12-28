@@ -62,8 +62,8 @@ describe('Atmosphere look', () => {
     await screen.findByRole('region', { name: 'Attention required' }, LONG);
     await synced();
     // Leave the classic look in a state worth remembering.
-    await user.click(within(screen.getByRole('region', { name: 'Activity' })).getByRole('button', { name: /Collapse|Expand/ }));
-    const activity = within(screen.getByRole('region', { name: 'Activity' })).getByRole('button', { name: /Collapse|Expand/ }).textContent;
+    await user.click(within(screen.getByRole('region', { name: 'System check' })).getByRole('button', { name: /Collapse|Expand/ }));
+    const systemCheck = within(screen.getByRole('region', { name: 'System check' })).getByRole('button', { name: /Collapse|Expand/ }).textContent;
     const repos = [...document.querySelectorAll('.repolist .name')].map((x) => x.textContent);
 
     await user.click(screen.getByRole('button', { name: 'Atmosphere' }));
@@ -79,8 +79,8 @@ describe('Atmosphere look', () => {
     await needs();
     expect(screen.getByRole('button', { name: 'Atmosphere' }).getAttribute('aria-pressed')).toBe('true');
     await user.click(screen.getByRole('button', { name: 'Classic' }));
-    for (const name of ['Horizon', 'Repositories', 'Attention required', 'Pull requests', 'Story lifecycle', 'Lifecycle spectrum', 'Pipeline health', 'Release monitor', 'Agent status', 'Activity', 'System check']) expect(screen.getByRole('region', { name })).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Activity' })).getByRole('button', { name: /Collapse|Expand/ }).textContent).toBe(activity);
+    for (const name of ['Horizon', 'Repositories', 'Attention required', 'Pull requests', 'Story lifecycle', 'Lifecycle spectrum', 'Pipeline health', 'Release monitor', 'Agent status', 'Priorities', 'System check']) expect(screen.getByRole('region', { name })).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'System check' })).getByRole('button', { name: /Collapse|Expand/ }).textContent).toBe(systemCheck);
     expect(document.documentElement.dataset.look).toBe('classic');
   }, 40_000);
 
@@ -152,7 +152,7 @@ describe('Atmosphere look', () => {
     const before = pictures();
     await user.click(screen.getByRole('button', { name: 'Classic' }));
     await upstream(user, 'Merge orbit-watch PR #21');
-    await waitFor(() => expect(within(screen.getByRole('region', { name: 'Activity' })).getAllByText(/Orbit decay alerts/).length).toBeGreaterThan(0), LONG);
+    await waitFor(() => expect(screen.getByRole('region', { name: /^Done/ }).querySelector('[data-story="orbit-decay-alerts"]')).toBeTruthy(), LONG);
     cleanup();
     render(<App open={open} />);
     await user.click(await screen.findByRole('button', { name: 'Atmosphere' }, LONG));
@@ -191,6 +191,27 @@ describe('Atmosphere look', () => {
     await upstream(user, 'Start building Telemetry export');
     await waitFor(() => expect(news()).toBe('Lightning. Work started on Telemetry export.'), LONG);
     expect(within(layer('In progress')).getByRole('button', { name: 'Telemetry export' })).toBeTruthy();
+  }, 40_000);
+
+  it('The priorities show, read only', async () => {
+    const user = await atmosphere();
+    const box = screen.getByRole('region', { name: 'Priorities' });
+    expect(within(box).getByText(/Updated 2026-12-19/)).toBeTruthy();
+    const rows = within(box).getAllByRole('listitem');
+    expect(rows).toHaveLength(5);
+    expect(rows[1]!.textContent).toBe('1.Fix the failing Rulebook check.');
+    expect(rows[3]!.textContent).toBe('2.Weather Loom: move it to the newest Agent Hub.');
+    expect(within(rows[3]!).getByText('Weather Loom').tagName).toBe('B');
+    expect(rows[0]!.textContent).toContain('Orbit Watch (orbit-watch)'); // no stray marks
+    expect(screen.queryByRole('region', { name: 'Activity' })).toBeNull();
+    expect(box.textContent).not.toMatch(/First sync|Synced/); // the old feed
+    // Read only
+    const list = box.querySelector('.priorities')!;
+    expect(list.querySelector('a, button, input, textarea, select, [contenteditable]')).toBeNull();
+    const before = list.innerHTML;
+    await user.click(rows[4]!);
+    await user.keyboard('x');
+    expect(list.innerHTML).toBe(before);
   }, 40_000);
 
   it('opens a story from the list of things that need me, and says why it is there', async () => {
