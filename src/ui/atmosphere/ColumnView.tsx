@@ -5,6 +5,7 @@ import { STATUSES, type Status } from '../../core/lifecycle/types';
 import type { Story } from '../../core/model';
 import { agentFirstName, repoName } from '../format';
 import { ExtLink } from '../links';
+import { useAway } from '../viewing';
 import { STATUS_COLOR } from './charts';
 import { startColumn, type Column, type ColumnBall } from './column';
 import { fitRows, skyChanges, storyKey, type SkyChange, type Weather } from './sky';
@@ -38,6 +39,7 @@ export function ColumnView({ dash, things, weather, news, fresh, onNews, picked,
   const wires = useRef<HTMLCanvasElement>(null);
   const labels = useRef<HTMLDivElement>(null);
   const column = useRef<Column | null>(null);
+  const away = useAway();
   const before = useRef(dash);
   const [still, setStill] = useState(false);
   const [rows, setRows] = useState(29);
@@ -68,12 +70,14 @@ export function ColumnView({ dash, things, weather, news, fresh, onNews, picked,
     };
   }, []);
 
+  // While nobody can see it, the column keeps the last data it showed. Coming back compares that with now, so everything missed is one change.
   useEffect(() => {
+    if (away && before.current !== dash) return;
     const changes = before.current === dash ? [] : skyChanges(before.current, dash);
     before.current = dash;
     column.current?.update({ storm: weather.storm, fogged: weather.name === 'Fog', balls, picked, hovered }, changes);
     if (changes.length) onNews(changes);
-  }, [dash, balls, picked, hovered, weather.storm, weather.name, onNews]);
+  }, [dash, balls, picked, hovered, weather.storm, weather.name, onNews, away]);
 
   // A list that grew or shrank moves the names, so the leader lines need one more frame.
   useEffect(() => column.current?.nudge(), [open, rows]);

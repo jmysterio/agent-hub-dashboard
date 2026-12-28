@@ -83,6 +83,7 @@ The target name `github-token.neon-ops` is what `windows-native-keyring-store` b
 - [ ] Click the link on any Attention item (for example **PR #12**, with "Opens pull request on GitHub" under it). Your default browser opens the matching `github.com` page. (The desktop app may open only `https://github.com/*`.)
 - [ ] Remove a repository (**Remove**, then **Confirm remove**), close and restart the app. It stays removed. Add it back from "Available in the fixtures".
 - [ ] The Horizon panel draws a moonlit sea with a starburst and it moves slowly. With items needing attention (the default fixtures) it is amber dusk. Tick only `clean-slate` in Repositories and it eases to a calm blue-grey night with "All clear". If WebGL is unavailable, it shows a plain dark panel and the rest still works.
+- [ ] In **Atmosphere**, open **Fixtures**, press **Start building Telemetry export**, then **Refresh**, and straight away cover the whole window with another one (then again with the window minimised). Wait ten seconds and come back. The ball is still on its way, and the news line is still in the top bar. If it already finished, Windows did not tell the app it was covered: report it.
 - [ ] Text is readable at 100 percent and 150 percent Windows display scaling.
 - [ ] With "Animation effects" off in Windows settings, the Horizon shows a still frame.
 

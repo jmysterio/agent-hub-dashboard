@@ -144,6 +144,31 @@ describe('Atmosphere look', () => {
     expect(within(layer('In progress')).getByRole('button', { name: 'Telemetry export' }).closest('li')!.className).toBe('fresh');
   }, 40_000);
 
+  // docs/requirements/features/animations-wait-for-me.feature
+  it('Hidden, the news waits, and it plays when I come back', async () => {
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    const setHidden = (on: boolean) => act(() => { hidden = on; document.dispatchEvent(new Event('visibilitychange')); });
+    try {
+      const user = await atmosphere();
+      const building = count('In progress');
+      setHidden(true);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(true);
+      await upstream(user, 'Start building Telemetry export');
+      await waitFor(() => expect(count('In progress')).toBe(building + 1), LONG); // the facts never wait
+      expect(news()).toBe('');
+      setHidden(false);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(false);
+      expect(news()).toBe('Lightning. Work started on Telemetry export.');
+      await user.click(screen.getByRole('button', { name: 'Classic' }));
+      setHidden(true);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(true);
+    } finally {
+      delete (document as { hidden?: boolean }).hidden;
+      document.documentElement.removeAttribute('data-away');
+    }
+  }, 40_000);
+
   it('A task is completed', async () => {
     const user = await atmosphere();
     await waitFor(() => expect(Object.values(pictures()).every(Boolean)).toBe(true));

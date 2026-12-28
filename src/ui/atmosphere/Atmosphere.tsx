@@ -10,6 +10,7 @@ import { ageLabel, clockTime, repoName } from '../format';
 import { ExtLink } from '../links';
 import { LookSwitch } from '../LookSwitch';
 import { rateLimitText, syncSummary } from '../SyncBar';
+import { useAway } from '../viewing';
 import { PICTURES } from './art';
 import { ColumnView } from './ColumnView';
 import { LowerDecks } from './LowerDecks';
@@ -48,6 +49,7 @@ export default function Atmosphere(p: AtmosphereProps) {
   const things = useMemo(() => groupAttention(dash.attention, dash.stories), [dash.attention, dash.stories]);
   const weather = weatherFor({ things: things.length, watching: dash.repos.length > 0, unsynced: unsyncedCount(dash) });
   const [picked, setPicked] = useState<string | null>(null);
+  const away = useAway();
   const [bump, setBump] = useState(0);
   const [news, setNews] = useState<{ text: string; keys: ReadonlySet<string> } | null>(null);
 
@@ -56,10 +58,10 @@ export default function Atmosphere(p: AtmosphereProps) {
     if (text) setNews({ text, keys: new Set(changes.flatMap((c) => (c.kind === 'story' ? [c.key] : []))) });
   }, []);
   useEffect(() => {
-    if (!news) return;
+    if (!news || away) return; // its time on screen only counts while someone can see it
     const t = setTimeout(() => setNews(null), NEWS_MS);
     return () => clearTimeout(t);
-  }, [news]);
+  }, [news, away]);
 
   // Pictures are worked out from what was saved and what is true now, so a story finished while the app was closed still counts.
   const monitors = useMemo(() => tuneMonitors(ui.monitors, monitorInputs(dash), PICTURES.length), [ui.monitors, dash]);

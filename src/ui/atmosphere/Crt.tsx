@@ -2,10 +2,11 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PICTURES } from './art';
 import { prefersStill } from './canvas';
 import { TRAVEL_MS } from './column';
+import { isAway } from '../viewing';
 
 const [W, H] = [96, 62];
 
-/** Television static. `ms` null means it never tunes in. Returns a function that stops it. */
+/** Television static for `ms`, counting only time someone can see it. `ms` null means it never tunes in. Returns a function that stops it. */
 function snow(canvas: HTMLCanvasElement, ms: number | null, onEnd: () => void): () => void {
   const g = canvas.getContext('2d');
   const still = prefersStill();
@@ -31,11 +32,22 @@ function snow(canvas: HTMLCanvasElement, ms: number | null, onEnd: () => void): 
   let onScreen = true;
   const seen = typeof IntersectionObserver === 'function' ? new IntersectionObserver((e) => void (onScreen = e[e.length - 1]!.isIntersecting)) : null;
   seen?.observe(canvas);
-  const timer = setInterval(() => !document.hidden && onScreen && draw(), ms === null ? 180 : 45);
-  const end = ms === null ? undefined : setTimeout(() => { stop(); onEnd(); }, ms);
+  const step = ms === null ? 180 : 45;
+  let shown = 0;
+  let last = performance.now();
+  const timer = setInterval(() => {
+    const now = performance.now();
+    // The cap: browsers slow the timers of a hidden page down, so the first tick back would otherwise count time away.
+    if (!isAway()) shown += Math.min(now - last, step * 4);
+    last = now;
+    if (isAway()) return;
+    if (ms !== null && shown >= ms) {
+      stop();
+      onEnd();
+    } else if (onScreen) draw();
+  }, step);
   const stop = () => {
     clearInterval(timer);
-    clearTimeout(end);
     seen?.disconnect();
   };
   return stop;

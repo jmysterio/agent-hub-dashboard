@@ -18,6 +18,7 @@ import { SpectrumPanel } from './SpectrumPanel';
 import { SyncBar } from './SyncBar';
 import type { SyncProgress } from '../core/sync/service';
 import { SystemCheck } from './SystemCheck';
+import { useAway } from './viewing';
 
 /** Loaded only when it is used, so the classic look does not pay for the other one's art and fonts. */
 const Atmosphere = lazy(() => import('./atmosphere/Atmosphere'));
@@ -139,6 +140,8 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   const onMonitors = useCallback((monitors: Record<string, Monitor>) => void change({ monitors }), [change]);
   const discover = useCallback(() => (rt ? rt.discover() : Promise.resolve([])), [rt]);
   useEffect(() => void (document.documentElement.dataset.look = ui.look), [ui.look]);
+  const away = useAway();
+  useEffect(() => void document.documentElement.toggleAttribute('data-away', away), [away]); // app.css pauses every CSS animation on it
 
   const onLook = (look: Look) => {
     change({ look });
