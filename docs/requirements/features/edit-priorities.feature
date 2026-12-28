@@ -16,6 +16,8 @@
 # Fits with: priorities-in-activity (build that one first) and the priorities hotfix lane idea in Agent Hub.
 # Security review: Vera reviews it (the write token and pushing). Hyma checks it after her.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
+# Owner's call, 2026-12-28: "let me work through dashboard bugs before we start on these ones but keep them in back log."
+# Open question before it's ready: since 2026-12-28 Agent Hub's CI lets only the owner's `priorities` branch change priorities.md on main, so the new branch in "Edit and send" would be refused. Should the button use that branch?
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Edit my priorities from the dashboard

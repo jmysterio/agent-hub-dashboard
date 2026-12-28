@@ -14,6 +14,8 @@
 # Why: the flowers don't fit the sea, and an island with a villain's lair gives Atmosphere a place of its own.
 # Marie's design notes: an original island, not a copy of Skull Island or the Hall of Doom: no skull shapes, no copied outlines. Sand in the existing warm palette, two or three palms, a small dark lair with one lit window and a thin antenna. It sits low so it never covers text.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
+# Owner's call, 2026-12-28: "let me work through dashboard bugs before we start on these ones but keep them in back log."
+# Open question before it's ready: the scene is made from licensed Adobe Stock photos (docs/design/atmosphere.md, Art). Where does the new art come from?
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: An island with a lair in the sea
