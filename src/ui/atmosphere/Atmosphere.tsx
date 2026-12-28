@@ -75,7 +75,7 @@ export default function Atmosphere(p: AtmosphereProps) {
   return (
     <div className="atmo">
       <header className="a-top">
-        <h1>NEON//OPS</h1>
+        <h1>Atmosphere</h1>
         <p className={`now zen ${news ? 'has-news' : ''}`}>
           <span>{weather.name}</span>
           <small className="fact">{weather.line}</small>

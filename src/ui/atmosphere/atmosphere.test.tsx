@@ -84,6 +84,21 @@ describe('Atmosphere look', () => {
     expect(document.documentElement.dataset.look).toBe('classic');
   }, 40_000);
 
+  // docs/requirements/features/atmosphere-title.feature
+  it('The title follows the look', async () => {
+    const user = userEvent.setup();
+    render(<App open={await fresh()} />);
+    await screen.findByRole('region', { name: 'Attention required' }, LONG);
+    const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+    expect(title()).toBe('NEON//OPS');
+    await user.click(screen.getByRole('button', { name: 'Atmosphere' }));
+    await needs();
+    expect(title()).toBe('Atmosphere');
+    await user.click(screen.getByRole('button', { name: 'Classic' }));
+    await screen.findByRole('region', { name: 'Attention required' }, LONG);
+    expect(title()).toBe('NEON//OPS');
+  }, 40_000);
+
   it('The weather follows what needs me', async () => {
     const user = await atmosphere();
     const list = within(await needs()).getAllByRole('listitem');
