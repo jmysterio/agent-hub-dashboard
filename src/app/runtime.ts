@@ -4,9 +4,9 @@ import type { SqlDb } from '../core/db/sqldb';
 import { loadDashboard, NO_FILTERS, DEFAULT_POLL_MS, type Dashboard, type StoryFilters } from '../core/dashboard';
 import { FixtureTransport } from '../core/github/fixture-transport';
 import type { GitHubTransport } from '../core/github/transport';
+import { cleanScales, FIT, type Scales } from '../core/scales';
 import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
 import { SyncService, type SyncOutcome, type SyncProgress } from '../core/sync/service';
-import { cleanScales, FIT, type Scales } from '../core/scales';
 import { loadRepositories, parseRepoName, registerRepository, removeRepository } from '../core/sync/store';
 
 /** Which of the two dashboards is on screen. */
