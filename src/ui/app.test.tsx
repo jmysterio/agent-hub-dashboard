@@ -254,12 +254,6 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     expect(smoothPath([[0, 10], [10, 0], [20, 10]])).toMatch(/^M0\.0 10\.0 C.* C.*$/);
   });
 
-  it('shows the app clock in the header', async () => {
-    const { open } = await fresh();
-    await boot(open);
-    expect(screen.getByTitle(/Fixture clock/).textContent).toMatch(/^\d\d:\d\d UTC$/);
-  });
-
   it('The priorities show, read only', async () => {
     const { open } = await fresh();
     const user = await boot(open);
@@ -280,6 +274,12 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     await user.click(rows[4]!);
     await user.keyboard('x');
     expect(list.innerHTML).toBe(before);
+  });
+
+  it('shows the app clock in the header', async () => {
+    const { open } = await fresh();
+    await boot(open);
+    expect(screen.getByTitle(/Fixture clock/).textContent).toMatch(/^\d\d:\d\d UTC$/);
   });
 
   it('shows pipeline health, the release waiting to ship, and agent status as Unknown with the reason', async () => {

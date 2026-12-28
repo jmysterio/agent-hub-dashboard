@@ -178,21 +178,6 @@ describe('Atmosphere look', () => {
     expect(pictures()).toMatchObject(before);
   }, 40_000);
 
-  it('Reduced motion and no WebGL', async () => {
-    // There is no WebGL in jsdom, and here the system asks for no motion too.
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }));
-    const frames = vi.spyOn(window, 'requestAnimationFrame');
-    const user = await atmosphere();
-    await waitFor(() => expect(document.querySelector('.photos-still')).toBeTruthy());
-    await act(() => new Promise((r) => setTimeout(r, 100)));
-    frames.mockClear();
-    await act(() => new Promise((r) => setTimeout(r, 400)));
-    expect(frames).not.toHaveBeenCalled(); // nothing moves by itself
-    await upstream(user, 'Start building Telemetry export');
-    await waitFor(() => expect(news()).toBe('Lightning. Work started on Telemetry export.'), LONG);
-    expect(within(layer('In progress')).getByRole('button', { name: 'Telemetry export' })).toBeTruthy();
-  }, 40_000);
-
   it('The priorities show, read only', async () => {
     const user = await atmosphere();
     const box = screen.getByRole('region', { name: 'Priorities' });
@@ -212,6 +197,21 @@ describe('Atmosphere look', () => {
     await user.click(rows[4]!);
     await user.keyboard('x');
     expect(list.innerHTML).toBe(before);
+  }, 40_000);
+
+  it('Reduced motion and no WebGL', async () => {
+    // There is no WebGL in jsdom, and here the system asks for no motion too.
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('reduce'), addEventListener() {}, removeEventListener() {} }));
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    const user = await atmosphere();
+    await waitFor(() => expect(document.querySelector('.photos-still')).toBeTruthy());
+    await act(() => new Promise((r) => setTimeout(r, 100)));
+    frames.mockClear();
+    await act(() => new Promise((r) => setTimeout(r, 400)));
+    expect(frames).not.toHaveBeenCalled(); // nothing moves by itself
+    await upstream(user, 'Start building Telemetry export');
+    await waitFor(() => expect(news()).toBe('Lightning. Work started on Telemetry export.'), LONG);
+    expect(within(layer('In progress')).getByRole('button', { name: 'Telemetry export' })).toBeTruthy();
   }, 40_000);
 
   it('opens a story from the list of things that need me, and says why it is there', async () => {
