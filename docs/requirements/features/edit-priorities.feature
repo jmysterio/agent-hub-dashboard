@@ -9,7 +9,7 @@
 # Sensitive (DEVOPS.md list): yes: a GitHub token that can write, kept in the token code in src-tauri/
 # Branch: feature/edit-priorities off the open release branch (DEVOPS.md)
 # Design first: yes
-# Files: src-tauri/src/github.rs, src-tauri/src/credentials.rs, src/core/agenthub/*, src/ui/EventsPanel.tsx, src/ui/atmosphere/LowerDecks.tsx
+# Files: src-tauri/src/github.rs, src-tauri/src/credentials.rs, src/core/agenthub/*, src/ui/PrioritiesPanel.tsx, src/ui/atmosphere/LowerDecks.tsx
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: changing priorities today means editing the file on GitHub; doing it where I read them is faster.
 # Marie's design notes: an Edit button beside the box's title; while editing, the text becomes a plain editor and the button reads "Open pull request".

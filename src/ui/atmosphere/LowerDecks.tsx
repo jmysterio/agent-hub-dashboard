@@ -3,6 +3,7 @@ import type { Monitor } from '../../app/runtime';
 import type { Dashboard } from '../../core/dashboard';
 import { STATUSES } from '../../core/lifecycle/types';
 import type { PipelineState, ReleaseSummary } from '../../core/ops';
+import { PriorityList } from '../PrioritiesPanel';
 import { ageLabel, repoName } from '../format';
 import { ExtLink } from '../links';
 import { Lamp } from '../Lamp';
@@ -29,7 +30,7 @@ interface Props {
   onConnection: () => void;
 }
 
-/** Everything under the column: pull requests, terrain, releases, then the night sea with the pipeline, connection and activity, then the agents. */
+/** Everything under the column: pull requests, terrain, releases, then the night sea with the pipeline, connection and priorities, then the agents. */
 export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Props) {
   const images = useImages([LAYERS.sea, ...PICTURES]);
   const picture = useCallback((repoId: string) => { const m = monitors[repoId]; return (m && images.get(PICTURES[m.picture % PICTURES.length]!)) ?? null; }, [monitors, images]);
@@ -124,13 +125,10 @@ export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Pr
           <button type="button" className="key" onClick={onConnection}>Connection settings</button>
         </section>
 
-        <section className="act" aria-labelledby="a-activity">
-          <h2 id="a-activity">Activity</h2>
-          {dash.events.length ? (
-            <ol className="scroller" tabIndex={0} aria-labelledby="a-activity">{dash.events.map((e, i) => <li key={`${e.occurredAt}-${i}`}><i>{ageLabel(e.occurredAt, now)}</i>{e.summary}</li>)}</ol>
-          ) : (
-            <p>No changes noticed yet. After the next sync, moved stories, merged pull requests and failed runs show here.</p>
-          )}
+        <section className="act" aria-labelledby="a-priorities">
+          <h2 id="a-priorities">Priorities</h2>
+          {dash.priorities.updated && <p className="sub">Updated {dash.priorities.updated}</p>}
+          <PriorityList priorities={dash.priorities} className="scroller" />
         </section>
       </div>
 

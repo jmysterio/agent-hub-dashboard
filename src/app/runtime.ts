@@ -7,7 +7,7 @@ import type { GitHubTransport } from '../core/github/transport';
 import { cleanScales, FIT, type Scales } from '../core/scales';
 import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
 import { SyncService, type SyncOutcome, type SyncProgress } from '../core/sync/service';
-import { loadRepositories, parseRepoName, registerRepository, removeRepository } from '../core/sync/store';
+import { loadRepositories, parseRepoName, PRIORITIES_KEY, registerRepository, removeRepository } from '../core/sync/store';
 
 /** Which of the two dashboards is on screen. */
 export type Look = 'classic' | 'atmosphere';
@@ -37,7 +37,7 @@ export const DEFAULT_UI: UiState = {
   look: 'classic',
   monitors: {},
   selected: [],
-  expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, pipeline: true, releases: true, agents: true, connection: false, events: false, system: false },
+  expanded: { horizon: true, attention: true, prs: true, repos: true, kanban: true, spectrum: true, pipeline: true, releases: true, agents: true, priorities: true, connection: false, system: false },
   filters: NO_FILTERS,
   pollSeconds: DEFAULT_POLL_MS / 1000,
   spectrum: FIT,
@@ -255,6 +255,7 @@ export async function createRuntime({ db, liveTransport, clock: given, realNow }
         ...tables.map((t) => ({ sql: `DELETE FROM "${t.name}"` })),
         { sql: metaSql, params: [`repos:${mode}`, JSON.stringify(names), now.toISOString()] },
         { sql: 'DELETE FROM app_meta WHERE key = ?', params: [next === 'live' ? 'seeded-live' : 'seeded'] },
+        { sql: 'DELETE FROM app_meta WHERE key LIKE ?', params: [`${PRIORITIES_KEY}%`] },
         { sql: metaSql, params: ['data-mode', next, now.toISOString()] },
         { sql: metaSql, params: ['ui-state', JSON.stringify({ ...ui, selected: [], filters: NO_FILTERS }), now.toISOString()] },
       ]);

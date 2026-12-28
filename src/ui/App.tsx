@@ -6,12 +6,12 @@ import type { SqlDb } from '../core/db/sqldb';
 import { parseRepoName } from '../core/sync/store';
 import { AttentionPanel } from './AttentionPanel';
 import { ConnectionPanel } from './ConnectionPanel';
-import { EventsPanel } from './EventsPanel';
 import { FixtureDrawer } from './FixtureDrawer';
 import { HorizonPanel } from './Horizon';
 import { KanbanPanel } from './KanbanPanel';
 import { AgentsPanel, PipelinePanel, ReleasePanel } from './OpsPanels';
 import { Panel } from './Panel';
+import { PrioritiesPanel } from './PrioritiesPanel';
 import { PullsPanel } from './PullsPanel';
 import { ReposPanel } from './ReposPanel';
 import { SpectrumPanel } from './SpectrumPanel';
@@ -259,7 +259,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
           <ReleasePanel dash={dash} expanded={!!ui.expanded.releases} onToggle={() => toggle('releases')} />
           <AgentsPanel dash={dash} expanded={!!ui.expanded.agents} onToggle={() => toggle('agents')} />
           {connection}
-          <EventsPanel dash={dash} expanded={!!ui.expanded.events} onToggle={() => toggle('events')} now={now} />
+          <PrioritiesPanel priorities={dash.priorities} expanded={!!ui.expanded.priorities} onToggle={() => toggle('priorities')} />
           {system}
         </main>
       </div>

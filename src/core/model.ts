@@ -149,6 +149,8 @@ export interface RepoSnapshot {
   branches: BranchInfo[];
   releases: ReleaseInfo[] | null;
   agents: import('./agenthub/parse').AgentDefinition[] | null;
+  /** The hub's priorities.md, '' when it has none. Null on any other repo, or when it could not be read. */
+  priorities: string | null;
   warnings: string[];
   /** Set on the Agent Hub repo only: what every other repo's adoption check compares against. */
   hub: { latestTag: string | null; adopters: string[] | null } | null;

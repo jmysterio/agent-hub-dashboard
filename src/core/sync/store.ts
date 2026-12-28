@@ -7,6 +7,9 @@ import type { AgentDefinition } from '../agenthub/parse';
 const j = (v: unknown): string => JSON.stringify(v);
 const b = (v: boolean): number => (v ? 1 : 0);
 
+/** The hub's priorities.md is kept in app_meta under this key and the repository's id. */
+export const PRIORITIES_KEY = 'priorities:';
+
 // ------------------------------------------------------------------ repositories
 
 export const repoIdOf = (fullName: string): string => fullName.trim().toLowerCase();
@@ -35,7 +38,7 @@ export async function registerRepository(db: SqlDb, fullNameInput: string, clock
 
 /** Removes a repository from the local registry only. GitHub is never touched. */
 export async function removeRepository(db: SqlDb, id: string): Promise<void> {
-  await db.batch([{ sql: 'DELETE FROM repositories WHERE id = ?', params: [id] }]);
+  await db.batch([{ sql: 'DELETE FROM repositories WHERE id = ?', params: [id] }, { sql: 'DELETE FROM app_meta WHERE key = ?', params: [PRIORITIES_KEY + id] }]);
 }
 
 // ------------------------------------------------------------------ row mapping
@@ -109,6 +112,10 @@ export async function loadAgents(db: SqlDb): Promise<(AgentDefinition & { repoId
     repoId: r['repo_id'] as string, fileName: r['file_name'] as string, name: r['name'] as string | null, role: r['role'] as string | null,
     model: r['model'] as string | null, modelNote: r['model_note'] as string | null, sections: parse(r['sections_json'], []),
   }));
+}
+/** The text of a repository's priorities.md: '' when it has none, null when it has not been read yet. */
+export async function loadPriorities(db: SqlDb, id: string): Promise<string | null> {
+  return (await db.select<{ value: string }>('SELECT value FROM app_meta WHERE key = ?', [PRIORITIES_KEY + id]))[0]?.value ?? null;
 }
 export async function loadEvents(db: SqlDb, ids: string[], limit = 50): Promise<(AppEvent & { id: number })[]> {
   if (!ids.length) return [];
@@ -228,6 +235,7 @@ export async function persistSnapshot(db: SqlDb, snap: RepoSnapshot, clock: Cloc
   if (snap.runs) s.push({ sql: 'DELETE FROM workflow_runs WHERE repo_id = ?', params: [id] }, ...snap.runs.map((r): Statement => ({ sql: 'INSERT INTO workflow_runs (repo_id, id, name, head_branch, head_sha, event, status, conclusion, html_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', params: [id, r.id, r.name, r.headBranch, r.headSha, r.event, r.status, r.conclusion, r.htmlUrl, r.createdAt, r.updatedAt] })));
   if (snap.releases) s.push({ sql: 'DELETE FROM release_info WHERE repo_id = ?', params: [id] }, ...snap.releases.map((r): Statement => ({ sql: 'INSERT INTO release_info (repo_id, name, kind, sha, observed_at) VALUES (?, ?, ?, ?, ?)', params: [id, r.name, r.kind, r.sha, r.observedAt] })));
   if (snap.agents) s.push({ sql: 'DELETE FROM agent_definitions WHERE repo_id = ?', params: [id] }, ...snap.agents.map((a): Statement => ({ sql: 'INSERT INTO agent_definitions (repo_id, file_name, name, role, model, model_note, sections_json, parsed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)', params: [id, a.fileName, a.name, a.role, a.model, a.modelNote, j(a.sections), now] })));
+  if (snap.priorities !== null) s.push({ sql: 'INSERT INTO app_meta (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at', params: [PRIORITIES_KEY + id, snap.priorities, now] });
   s.push(...events.map(insertEvent));
   s.push({
     sql: `INSERT INTO sync_state (repo_id, status, last_attempt_at, last_success_at, last_error, last_error_kind, consecutive_failures, rate_limit_remaining, rate_limit_reset_at, warnings_json)
