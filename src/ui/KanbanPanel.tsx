@@ -60,7 +60,7 @@ export function KanbanPanel({ dash, filters, onFilters, expanded, onToggle }: { 
         </div>
         <div className="meta">
           <span className="branch">{s.branch}</span>
-          {s.linkedPr && <ExtLink href={pr?.htmlUrl} className="prlink">PR #{s.linkedPr}</ExtLink>}
+          {s.linkedPr && <ExtLink href={pr?.htmlUrl} className="prlink" opens="the pull request">PR #{s.linkedPr}</ExtLink>}
           {s.mergedInto && <span>In {s.mergedInto === 'release' ? 'a release branch' : 'main'}</span>}
         </div>
         {(s.blocked || s.needsApproval) && (
@@ -78,7 +78,7 @@ export function KanbanPanel({ dash, filters, onFilters, expanded, onToggle }: { 
             {s.flags.length > 0 && <p className="flags">{s.flags.map((f) => <span className="chip amber" key={f}>{f}</span>)}</p>}
             {s.blockedReason && <p className="amber-text">Blocked: {s.blockedReason}</p>}
             {s.candidate && s.status === null && <p>Best guess if the missing evidence arrives: {s.candidate}.</p>}
-            <p><ExtLink href={s.htmlUrl}>Open story file on GitHub</ExtLink></p>
+            <p><ExtLink href={s.htmlUrl}>Story file</ExtLink></p>
           </div>
         )}
       </li>

@@ -101,7 +101,7 @@ export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Pr
           <ul className="scroller" aria-label="Latest run of each workflow">
             {runs.map((r) => (
               <li key={`${r.repoId}|${r.name}|${r.branch}`} className={r.state === 'failing' ? 'bad' : ''} title={`${r.branch ?? 'no branch'}, ${r.detail}, ${ageLabel(r.updatedAt, now)} ago`}>
-                {RUN_WORD[r.state]} <ExtLink href={r.htmlUrl}>{r.name}</ExtLink>, {repoName(r.repoId)}
+                <ExtLink href={r.htmlUrl} before={RUN_WORD[r.state] && `${RUN_WORD[r.state]} `} after={`, ${repoName(r.repoId)}`}>{r.name}</ExtLink>
               </li>
             ))}
           </ul>
@@ -150,7 +150,7 @@ function ReleaseLine({ release: r }: { release: ReleaseSummary }) {
           const why = [p.draft ? 'draft' : null, p.ciState === 'failing' ? 'checks failing' : null].filter(Boolean).join(', ');
           return (
             <span key={p.number} className="line">
-              <ExtLink href={p.htmlUrl}>#{p.number}</ExtLink> <b>{p.headRef}</b><br />
+              <ExtLink href={p.htmlUrl} after={<> <b>{p.headRef}</b></>}>#{p.number}</ExtLink>
               {why ? <span className="bad">Held: {why}.</span> : <span className="good">Ready for you to merge.</span>}
             </span>
           );
