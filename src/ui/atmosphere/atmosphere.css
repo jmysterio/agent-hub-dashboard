@@ -27,6 +27,7 @@
   .key { border: 1px solid var(--rule); color: #ffb59d; padding: 5px 11px; min-height: 30px; white-space: nowrap; }
   .key:hover { background: var(--rule); color: #000; }
   .key:disabled { opacity: .55; cursor: progress; }
+  .goes { font-family: var(--bit); color: var(--dim); }
   .scroller { overflow: auto; scrollbar-width: thin; scrollbar-color: #5b5475 #0000; }
 }
 
@@ -63,6 +64,11 @@
   .n { flex: none; font-size: 34px; line-height: 1; color: var(--gold); text-shadow: 0 0 18px #f4c02f66; }
   ol { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; justify-content: safe space-evenly; overflow: auto; scrollbar-width: thin; scrollbar-color: #5b5475 #0000; padding: 0 4px 0 3px; }
   li button, li .row { display: block; width: 100%; padding: 5px 0; color: inherit; text-decoration: none; }
+  .ext { display: flex; }
+  .ext-line, .ext .row { width: 100%; }
+  li .ext .row { margin: 0; padding: 5px 0 0; }
+  .goes { padding-bottom: 5px; }
+  li .goes span { display: inline; color: inherit; margin: 0; }
   li b { display: block; font-weight: 400; font-size: 17px; line-height: 1.15; overflow-wrap: anywhere; background: linear-gradient(90deg, var(--a), var(--b)); background-clip: text; -webkit-background-clip: text; color: transparent; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--a) 45%, transparent)); }
   li span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: color-mix(in srgb, var(--b) 62%, #dfe4ea); margin-top: 3px; }
   li i { font-style: normal; color: var(--dim); }
@@ -183,7 +189,9 @@
 }
 .rods { display: grid; gap: 2px; max-height: 300px; }
 .rods li { display: grid; grid-template-columns: 38px 1fr; gap: 0 8px; padding: 5px 0; color: var(--dim); }
-.rods li > a { color: var(--c); }
+.rods .ext, .rods .ext-line { display: contents; }
+.rods li a { color: var(--c); justify-self: start; }
+.rods .goes { grid-area: 2 / 1 / auto / 3; }
 .rods b { font-weight: 400; color: var(--ink); }
 .rels { max-height: 300px; --teal: #8fdc6c; --amber: #ff8a4a; --muted: #a3abb8; }
 .rels li { display: grid; grid-template-columns: 10px 110px 1fr; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid #2c4f8f; color: var(--sea); overflow-wrap: anywhere; }

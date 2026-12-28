@@ -85,6 +85,21 @@ describe('Atmosphere look', () => {
     expect(document.documentElement.dataset.look).toBe('classic');
   }, 40_000);
 
+  // docs/requirements/features/atmosphere-title.feature
+  it('The title follows the look', async () => {
+    const user = userEvent.setup();
+    render(<App open={await fresh()} />);
+    await screen.findByRole('region', { name: 'Attention required' }, LONG);
+    const title = () => screen.getByRole('heading', { level: 1 }).textContent;
+    expect(title()).toBe('NEON//OPS');
+    await user.click(screen.getByRole('button', { name: 'Atmosphere' }));
+    await needs();
+    expect(title()).toBe('Atmosphere');
+    await user.click(screen.getByRole('button', { name: 'Classic' }));
+    await screen.findByRole('region', { name: 'Attention required' }, LONG);
+    expect(title()).toBe('NEON//OPS');
+  }, 40_000);
+
   it('The weather follows what needs me', async () => {
     const user = await atmosphere();
     const list = within(await needs()).getAllByRole('listitem');
@@ -128,6 +143,31 @@ describe('Atmosphere look', () => {
     await waitFor(() => expect(news()).toBe('Lightning. Work started on Telemetry export.'), LONG);
     expect([count('Ready to build'), count('In progress')]).toEqual([ready - 1, building + 1]);
     expect(within(layer('In progress')).getByRole('button', { name: 'Telemetry export' }).closest('li')!.className).toBe('fresh');
+  }, 40_000);
+
+  // docs/requirements/features/animations-wait-for-me.feature
+  it('Hidden, the news waits, and it plays when I come back', async () => {
+    let hidden = false;
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    const setHidden = (on: boolean) => act(() => { hidden = on; document.dispatchEvent(new Event('visibilitychange')); });
+    try {
+      const user = await atmosphere();
+      const building = count('In progress');
+      setHidden(true);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(true);
+      await upstream(user, 'Start building Telemetry export');
+      await waitFor(() => expect(count('In progress')).toBe(building + 1), LONG); // the facts never wait
+      expect(news()).toBe('');
+      setHidden(false);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(false);
+      expect(news()).toBe('Lightning. Work started on Telemetry export.');
+      await user.click(screen.getByRole('button', { name: 'Classic' }));
+      setHidden(true);
+      expect(document.documentElement.hasAttribute('data-away')).toBe(true);
+    } finally {
+      delete (document as { hidden?: boolean }).hidden;
+      document.documentElement.removeAttribute('data-away');
+    }
   }, 40_000);
 
   it('A task is completed', async () => {

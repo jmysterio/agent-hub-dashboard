@@ -1,4 +1,4 @@
-# Status: draft
+# Status: approved 2026-12-27
 # Epic: none
 # Priority: P2
 # Size: Small
@@ -13,6 +13,11 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: the top left still says Neon Ops after switching to Atmosphere.
 # Marie's design notes: the title type stays the same; any imagery beside it is Marie's call when she designs it, next to the Earth logo story.
+# Design: (Marie, 2026-12-27)
+#   The top-left title is the one word "Atmosphere", in the same Zen Dots type, size, colour and glow it has now.
+#   No picture beside it yet: the logo is its own story (atmosphere-logo), and two marks side by side would fight.
+#   It must fit its 170 px column on a window under 1330 px wide, on one line.
+#     [ Atmosphere ]  Storm  9 things need you            ...  Classic | Atmosphere
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
