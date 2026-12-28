@@ -1,7 +1,7 @@
 # Status: draft
 # Epic: none
 # Priority: P3
-# Size: Medium
+# Size: Large
 # Visual: yes
 # Security: no (box sizes are kept on this computer only)
 # Labels: needs-approval, visual-change
@@ -14,6 +14,7 @@
 # Why: some boxes need more room than others, and that depends on what I'm watching.
 # Marie's design notes: a small corner grip that shows on hover; while dragging, a thin outline shows the new size, and boxes around it make room instead of overlapping. Each box has a smallest size so its text stays readable.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
+# Back to Backlog, 2026-12-28 (Okufre's call, a guess): Classic and Atmosphere have separate layouts, so this is two stories. Split it, Classic first, before it's ready.
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Resize any box by dragging its corner

@@ -14,6 +14,9 @@
 # Why: the underwater part is empty, and a little life makes it fun to watch.
 # Marie's design notes: simple dark silhouettes in the existing teal water, like the rest of the art. The shark is small and slow, not scary; the octopus is curled, in a calm colour, on the sea floor to one side.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
+# Owner's call, 2026-12-28: "let me work through dashboard bugs before we start on these ones but keep them in back log."
+# Art source, the owner, 2026-12-28: new original art made in Adobe Firefly from a few reference images they pick, in place of stock photos. The references are for mood only. Nothing from them is copied into the app.
+# Still parked: it waits for the finished art and for the dashboard bugs. Record the art's source and license in docs/design/atmosphere.md when it's added.
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: A shark and an octopus under the water

@@ -14,6 +14,7 @@
 # Why: the pipeline graph shows one fixed range, and sometimes a day or a month tells more.
 # Marie's design notes: three small segmented buttons (Day, Week, Month) in the box's corner, in the same style as the look switch.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
+# Back to Backlog, 2026-12-28 (Okufre's call, a guess): the app loads only the newest 50 runs per repo (src/core/sync/collect.ts) and the graph draws the newest 12, not a week, so Month could be missing days. The story has to say how much history it loads before it's ready.
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Pick the pipeline graph's time range
