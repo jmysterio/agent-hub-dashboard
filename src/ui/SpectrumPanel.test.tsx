@@ -45,6 +45,7 @@ describe('Adjustable scales on the lifecycle spectrum (Classic)', () => {
     ]) {
       const c = draw(dash);
       const [, , width, height] = box(c);
+      expect(height).toBe(250); // the graph's own size: it did not grow, so nothing scrolls
       const ys = [...ridgeYs(c), Number(c.querySelector('.sq')!.getAttribute('y'))];
       expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
       expect(Math.max(...ys)).toBeLessThanOrEqual(height);
