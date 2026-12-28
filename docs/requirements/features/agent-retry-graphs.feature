@@ -16,6 +16,8 @@
 # Marie's design notes: keep the scan lines and glow; the graph is a thin green line in the screen's lower half, like an old monitor.
 # Okufre's assumption (for the owner to confirm): a retry is a new push to a pull request after a red check on it, counted for the agent named on that pull request.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
+# Owner's call, 2026-12-28: "let me work through dashboard bugs before we start on these ones but keep them in back log."
+# Open question before it's ready: failed checks go back to Jesse, so most other agents would show a flat line. Is one graph for Jesse enough?
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: Each agent shows its retries, in both looks

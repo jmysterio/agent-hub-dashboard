@@ -20,6 +20,7 @@
 #   At 150% each redraw makes it 1.5 times taller, the ResizeObserver sees the change and redraws, and it grows without end, pushing the moon and sea down.
 #   That fits it happening on the 150% monitor and not in the test on the 100% one. Jesse confirms this before fixing it.
 # Likely fix (Okufre's guess): give that canvas a height that doesn't come from its drawing size (for example height 0 with flex: 1 and its min-height, or a wrapper box the canvas fills), then check Chart.tsx needs no change.
+# Owner's call, 2026-12-28: "mark it ready."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: The Atmosphere page stops growing on a scaled screen
