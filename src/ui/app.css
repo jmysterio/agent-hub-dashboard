@@ -201,7 +201,7 @@ p.more { margin: 0; }
 .horizon-fallback[data-mood="dusk"] { background: linear-gradient(#0b0705, #2a1507 55%, #050809); }
 
 /* Nobody can see the page: hold every CSS animation until they can. The canvas ones hold in viewing.ts. */
-:root[data-away] :is(*, *::before, *::after) { animation-play-state: paused !important; }
+:root[data-away] *, :root[data-away] *::before, :root[data-away] *::after { animation-play-state: paused !important; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 

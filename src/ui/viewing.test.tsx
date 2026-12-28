@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { inBrowser } from '../testing/browser';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { act, cleanup, render } from '@testing-library/react';
@@ -168,7 +169,25 @@ describe('Animations wait until I\'m looking', () => {
     pass(1500);
     expect(snowing()).toBe(false);
 
-    // Everything animated in CSS, now or later: one rule, for both looks. App sets the attribute (see atmosphere.test.tsx).
-    expect(readFileSync(resolve(process.cwd(), 'src/ui/app.css'), 'utf8')).toMatch(/:root\[data-away\] :is\(\*, \*::before, \*::after\) \{ animation-play-state: paused !important; \}/);
   });
+
+  it('Every animation on the page: the CSS ones hold too, in a real browser', () => {
+    // Both looks' styles, one real animation from each kind of place, and the attribute App sets (see atmosphere.test.tsx).
+    const css = ['src/ui/app.css', 'src/ui/atmosphere/atmosphere.css'].map((f) => readFileSync(resolve(process.cwd(), f), 'utf8')).join('\n');
+    const seen = inBrowser<Record<'before' | 'away' | 'back', string[]>>({
+      css: `${css}\n.probe, .probe::before { content: ''; animation: arrive 9s; }`,
+      body: '<div class="atmo"><div class="strata"><ul><li class="fresh"><button>New story</button></li></ul></div></div><p class="probe">Any other animation</p>',
+      script: `
+        const states = () => document.getAnimations().map((a) => a.playState);
+        const before = states();
+        document.documentElement.dataset.away = '';
+        const away = states();
+        delete document.documentElement.dataset.away;
+        return { before, away, back: states() };`,
+    });
+    expect(seen.before.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(seen.before)).toEqual(new Set(['running']));
+    expect(seen.away).toEqual(seen.before.map(() => 'paused'));
+    expect(seen.back).toEqual(seen.before);
+  }, 60_000);
 });
