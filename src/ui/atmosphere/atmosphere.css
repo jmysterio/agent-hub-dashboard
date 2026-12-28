@@ -24,7 +24,6 @@
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .sub { color: var(--dim); }
   .bad { color: var(--hot); }
-  .good { color: var(--leaf); }
   .key { border: 1px solid var(--rule); color: #ffb59d; padding: 5px 11px; min-height: 30px; white-space: nowrap; }
   .key:hover { background: var(--rule); color: #000; }
   .key:disabled { opacity: .55; cursor: progress; }
@@ -186,10 +185,9 @@
 .rods li { display: grid; grid-template-columns: 38px 1fr; gap: 0 8px; padding: 5px 0; color: var(--dim); }
 .rods li > a { color: var(--c); }
 .rods b { font-weight: 400; color: var(--ink); }
-.rels { max-height: 300px; }
-.rels li { display: grid; grid-template-columns: 110px 1fr; gap: 12px; padding: 8px 0; border-bottom: 1px solid #2c4f8f; color: var(--sea); overflow-wrap: anywhere; }
+.rels { max-height: 300px; --teal: #8fdc6c; --amber: #ff8a4a; --muted: #a3abb8; }
+.rels li { display: grid; grid-template-columns: 10px 110px 1fr; align-items: baseline; gap: 12px; padding: 8px 0; border-bottom: 1px solid #2c4f8f; color: var(--sea); overflow-wrap: anywhere; }
 .rels b { font-weight: 400; color: var(--ink); }
-.rels .line { display: block; }
 
 .night {
   margin-top: 40px; min-height: 860px; padding: 40px 18px 34px; background: linear-gradient(#000, #0000 130px), #000 url("./art/moonsea.jpg") center bottom / max(1500px, 100%) auto no-repeat;

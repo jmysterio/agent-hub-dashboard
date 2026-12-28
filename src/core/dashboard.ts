@@ -1,5 +1,6 @@
 import type { Clock } from './clock';
 import type { SqlDb } from './db/sqldb';
+import { hubVersions, type HubVersion } from './agenthub/versions';
 import { deriveAttention, type AttentionItem } from './attention';
 import { agentStatuses, pipelineHealth, releaseMonitor, type AgentStatus, type PipelineRow, type ReleaseSummary } from './ops';
 import { STATUSES, type Status } from './lifecycle/types';
@@ -50,6 +51,8 @@ export interface Dashboard {
   attention: AttentionItem[];
   pipeline: PipelineRow[];
   releases: ReleaseSummary[];
+  /** Each repo on screen and its Agent Hub version, the ones that are behind first. */
+  versions: HubVersion[];
   agents: AgentStatus[];
   statusCounts: Record<Status | 'Unclassified', number>;
   events: Awaited<ReturnType<typeof loadEvents>>;
@@ -102,6 +105,7 @@ export async function loadDashboard(db: SqlDb, selected: string[], clock: Clock,
     attention: allAttention.filter((a) => visible.has(a.repoId)), statusCounts, events,
     pipeline: pipelineHealth(runs.filter((r) => visible.has(r.repoId)), pulls.filter((p) => visible.has(p.repoId))),
     releases: releaseMonitor(ids, releaseInfo, pulls),
+    versions: hubVersions(repos, ids),
     agents: agentStatuses(agentDefs),
     oldestSuccessAt: vCards.some((c) => !c.lastSuccessAt) ? null : (successes[0] ?? null),
     anyFailing: vCards.some((c) => c.staleness.freshness === 'failing'),

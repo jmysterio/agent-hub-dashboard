@@ -193,6 +193,27 @@ describe('Atmosphere look', () => {
     expect(within(layer('In progress')).getByRole('button', { name: 'Telemetry export' })).toBeTruthy();
   }, 40_000);
 
+  it('The releases box lists each repo and its Agent Hub version', async () => {
+    await atmosphere();
+    const box = screen.getByRole('region', { name: 'Releases' });
+    const rows = within(within(box).getByRole('list', { name: 'Agent Hub version by repository' })).getAllByRole('listitem');
+    expect(rows.map((r) => r.textContent)).toEqual(['weather-loomv2026.12.17d, v2026.12.19 is out', 'agent-hubAgent Hub itself, v2026.12.19', 'clean-slateDoesn’t follow Agent Hub', 'orbit-watchv2026.12.19, newest']);
+    expect(within(rows[0]!).getByRole('img', { name: 'Behind' }).className).toBe('lamp wait');
+    expect(within(rows[3]!).getByRole('img', { name: 'On the newest' }).className).toBe('lamp ok');
+    // The drawing still shows releases, so its facts stay readable to a screen reader.
+    expect(within(within(box).getByRole('table', { name: 'Releases by repository' })).getByRole('row', { name: 'orbit-watch Release held' })).toBeTruthy();
+  }, 40_000);
+
+  it('Many repos scroll', async () => {
+    await atmosphere();
+    const list = screen.getByRole('list', { name: 'Agent Hub version by repository' });
+    expect(list.tabIndex).toBe(0); // so the arrow keys scroll it too
+    const css = readFileSync(resolve(process.cwd(), 'src/ui/atmosphere/atmosphere.css'), 'utf8');
+    expect(list.className).toBe('rels scroller');
+    expect(css).toMatch(/\.scroller \{ overflow: auto;/);
+    expect(css).toMatch(/\.rels \{[^}]*max-height: 300px;/);
+  }, 40_000);
+
   it('opens a story from the list of things that need me, and says why it is there', async () => {
     const user = await atmosphere();
     await user.click(within(await needs()).getByRole('button', { name: /^Orbit decay alerts/ }));

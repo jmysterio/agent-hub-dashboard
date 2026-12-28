@@ -36,6 +36,7 @@ A **thing** is one story, pull request or issue, with all its reasons together. 
 
 - `sky.ts`: the logic, no React and no canvas. Weather, what changed between two syncs, which picture a monitor shows, how many names fit in a list.
 - `column.ts`: runs the column. `columnScene.ts` holds its geometry and wireframe, `columnShader.ts` the photo layers.
+- `LowerDecks.tsx`, Releases: the drawing shows each repo's release; the list under it shows its Agent Hub version (`src/core/agenthub/versions.ts`), behind first.
 - `charts.ts`: pull requests, terrain, releases, pipeline and connection drawings.
 - `Atmosphere.tsx` and the components it uses: `ColumnView`, `Stations`, `LowerDecks`, `Crt`.
 - `atmosphere.css`: everything is under `.atmo`, so it cannot reach the classic look.

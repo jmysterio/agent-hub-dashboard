@@ -262,16 +262,24 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     expect(screen.getByTitle(/Fixture clock/).textContent).toMatch(/^\d\d:\d\d UTC$/);
   });
 
-  it('shows pipeline health, the release waiting to ship, and agent status as Unknown with the reason', async () => {
+  it('Classic shows one row per repo', async () => {
+    const { open } = await fresh();
+    await boot(open);
+    const releases = region('Release monitor');
+    const rows = within(releases).getAllByRole('listitem');
+    expect(rows.map((r) => r.textContent)).toEqual(['weather-loomv2026.12.17d, v2026.12.19 is out', 'agent-hubAgent Hub itself, v2026.12.19', 'clean-slateDoesn’t follow Agent Hub', 'orbit-watchv2026.12.19, newest']);
+    expect(within(rows[0]!).getByRole('img', { name: 'Behind' })).toBeTruthy();
+    expect(within(rows[3]!).getByRole('img', { name: 'On the newest' })).toBeTruthy();
+    expect(within(releases).getByText('1 behind', { selector: '.amber-text' })).toBeTruthy();
+    expect(releases.textContent).not.toMatch(/latest tag|Release branches|#26|draft/); // the old list
+  });
+
+  it('shows pipeline health and agent status as Unknown with the reason', async () => {
     const { open } = await fresh();
     await boot(open);
     const pipeline = within(region('Pipeline health')).getAllByRole('listitem');
     expect(pipeline[0]!.textContent).toContain('Rulebook check'); // failures first
     expect(within(region('Pipeline health')).getByText(/failing/, { selector: '.amber-text' })).toBeTruthy();
-    const releases = region('Release monitor');
-    expect(within(releases).getByText('#26')).toBeTruthy();
-    expect(within(releases).getByText('draft')).toBeTruthy();
-    expect(within(releases).getByText('latest tag v2026.12.19')).toBeTruthy();
     const agents = region('Agent status');
     expect(within(agents).getAllByText('Status: Unknown')).toHaveLength(6);
     expect(within(agents).getByText(/No agent events yet/)).toBeTruthy();
