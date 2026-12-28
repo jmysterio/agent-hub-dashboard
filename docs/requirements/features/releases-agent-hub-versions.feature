@@ -1,4 +1,4 @@
-# Status: draft
+# Status: approved 2026-12-27
 # Epic: none
 # Priority: P2
 # Size: Medium
@@ -14,6 +14,14 @@
 # Also covers: the owner's later answer on the same call, the Classic release monitor: "one row showing the version" per repo, in place of its long list of releases.
 # Why: it should show at a glance which repos are behind on Agent Hub.
 # Marie's design notes: keep the planets and black sun exactly. Each repo is one quiet line; one on the newest version gets the healthy lamp, one behind gets the amber lamp with its version.
+# Design: (Marie, 2026-12-27)
+#   One line per connected repo, in both looks: lamp, repo name, then its version in words:
+#     (o) orbit-watch    v2026.12.19, newest
+#     ( ) weather-loom   v2026.12.17d, v2026.12.19 is out
+#   Healthy lamp: on the newest. Amber lamp: behind. Hollow square: the app can't tell, or the repo doesn't follow Agent Hub, and the words say which.
+#   Behind repos come first. Agent Hub itself says "Agent Hub itself, v2026.12.19".
+#   Atmosphere: the drawing, its caption and its height stay as they are; only the list under it changes. It scrolls past 300px, by mouse or keyboard.
+#   Classic: the panel keeps its name and place. Its corner says "1 behind" in amber, or "all on the newest".
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 

@@ -189,10 +189,8 @@ p.more { margin: 0; }
 .plain { list-style: none; margin: 0; padding: 0; }
 .plain > li { display: flex; gap: 10px; align-items: flex-start; padding: 9px 12px; border-bottom: 1px solid rgba(0, 207, 232, .12); font-size: 13px; }
 .plain > li:last-child { border-bottom: 0; }
-.plain > li.stack { flex-direction: column; gap: 4px; }
 .plain .lamp { margin-top: 5px; }
 .plain .grow { flex: 1; min-width: 0; }
-.plain .row { display: flex; justify-content: space-between; gap: 8px; width: 100%; align-items: baseline; }
 .plain .strong { font-weight: 500; }
 .plain .sub { display: flex; gap: 4px 10px; align-items: center; flex-wrap: wrap; font: 11px/1.5 var(--mono); color: var(--muted); }
 .plain .when { font: 11px var(--mono); color: var(--muted); flex: none; }
