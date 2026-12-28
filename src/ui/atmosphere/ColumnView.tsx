@@ -167,14 +167,14 @@ function StoryCard({ story: s, dash, thing, onClose }: { story: Story; dash: Das
         <div><dt>State</dt><dd>{status}{CERTAINTY[s.certainty] ? `, ${CERTAINTY[s.certainty]}` : ''}</dd></div>
         <div><dt>Repo</dt><dd>{repoName(s.repoId)}</dd></div>
         {role && <div title="In charge by Agent Hub's process, not from an event log"><dt>Agent</dt><dd>{role}</dd></div>}
-        {s.linkedPr && <div><dt>PR</dt><dd><ExtLink href={pull?.htmlUrl}>#{s.linkedPr}</ExtLink></dd></div>}
+        {s.linkedPr && <div><dt>PR</dt><dd><ExtLink href={pull?.htmlUrl} opens="the pull request">#{s.linkedPr}</ExtLink></dd></div>}
         <div><dt>Branch</dt><dd>{s.branch}</dd></div>
         {s.mergedInto && <div><dt>Merged</dt><dd>into {s.mergedInto === 'release' ? 'a release branch' : 'main'}</dd></div>}
         {s.blockedReason && <div><dt>Blocked</dt><dd>{s.blockedReason}</dd></div>}
         {s.missing.length > 0 && <div><dt>Missing</dt><dd>{s.missing.join(' ')}</dd></div>}
       </dl>
       {s.evidence.length > 0 && <details><summary>Evidence</summary><ul>{s.evidence.map((e) => <li key={e}>{e}</li>)}</ul></details>}
-      {s.htmlUrl && <p><ExtLink href={s.htmlUrl}>Open the story file on GitHub</ExtLink></p>}
+      {s.htmlUrl && <p><ExtLink href={s.htmlUrl}>Story file</ExtLink></p>}
     </section>
   );
 }
