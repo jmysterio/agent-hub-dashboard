@@ -20,7 +20,8 @@
 #   - tauri-apps/tauri-action on windows-latest builds the NSIS installer, signs the update with TAURI_SIGNING_PRIVATE_KEY and TAURI_SIGNING_PRIVATE_KEY_PASSWORD, and uploads latest.json to the GitHub Release.
 #   - tauri.conf.json: bundle.createUpdaterArtifacts true, plugins.updater.pubkey (the public key text from the guide), endpoint https://github.com/jmysterio/agent-hub-dashboard/releases/latest/download/latest.json.
 #   - The check runs on the Rust side when the app starts, so the window gets no new permission and src-tauri/capabilities/default.json doesn't change.
-#   - The repo is public today, so this workflow's minutes are free. DEVOPS.md says the repo goes private in January. A private repo's releases can't be downloaded by the app without a token inside it, so this story needs the repo to stay public (owner's call, asked in the pull request).
+#   - The repo is public today, so this workflow's minutes are free. DEVOPS.md says the repo goes private in January. A private repo's releases can't be downloaded by the app without a token inside it, so this story needs the repo to stay public.
+# Owner's call, 2026-12-28: "Stay public". The repo stays public, so the app reads its releases with no token and the build minutes stay free.
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 
 Feature: The Windows app updates itself
