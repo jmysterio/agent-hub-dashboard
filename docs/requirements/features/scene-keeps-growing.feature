@@ -1,4 +1,4 @@
-# Status: draft
+# Status: approved 2026-12-28
 # Epic: none
 # Priority: P1 (Okufre's call: it fixes something broken that the owner uses)
 # Size: Small (Okufre's call: most likely one CSS rule, plus a test)
