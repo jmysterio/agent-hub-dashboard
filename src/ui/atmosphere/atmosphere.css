@@ -185,7 +185,8 @@
   .sub { margin-top: 4px; min-height: 2.8em; }
   canvas { width: 100%; height: 390px; display: block; }
   .mid { display: flex; flex-direction: column; }
-  .mid canvas { flex: 1; min-height: 480px; }
+  /* A real starting height, not "flex: 1": that takes the height from the last drawing, which is made to fit the height, and so on without end. */
+  .mid canvas { flex: 1 0 480px; }
 }
 .rods { display: grid; gap: 2px; max-height: 300px; }
 .rods li { display: grid; grid-template-columns: 38px 1fr; gap: 0 8px; padding: 5px 0; color: var(--dim); }
