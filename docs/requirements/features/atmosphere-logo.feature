@@ -16,7 +16,7 @@
 # Design: (Marie, 2026-12-30)
 #   A 26 px Earth left of the title: teal sea, two sand continents, a thin sand ring standing off it like the open rings of the Neon Ops circle.
 #   The teal and yellow circle is the app's own icon. Until now it showed only in the window's title bar, so Classic gets it beside NEON//OPS at the same size. That makes the two a pair.
-#   Title and logo share one line and fit the 170 px column on a window under 1330 px wide. The logo is decoration: the title says the name.
+#   Title and logo share one line. On a window under 1330 px wide their column grows from 170 to 184 px to hold both. The logo is decoration: the title says the name.
 #     [ (o) Atmosphere ]  Storm  ...        [ (8) NEON//OPS ]  All repositories  ...
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
