@@ -1,5 +1,5 @@
 import { latestVersion } from './agenthub/parse';
-import type { AgentDefinition, PullRequest, ReleaseInfo, RepoId, WorkflowRun } from './model';
+import { RUNS_LOADED, type AgentDefinition, type PullRequest, type ReleaseInfo, type RepoId, type WorkflowRun } from './model';
 
 // ------------------------------------------------------------------ pipeline health
 
@@ -71,7 +71,7 @@ export function releaseMonitor(repoIds: RepoId[], releases: ReleaseInfo[], pulls
 // ------------------------------------------------------------------ retries
 
 export interface RetryTrace {
-  /** The first day, as YYYY-MM-DD in UTC: the day of the oldest run loaded. */
+  /** The first day, as YYYY-MM-DD in UTC: from here on, the runs of every repository are loaded. */
   since: string;
   /** Retries on each day, from the first day to today. */
   days: number[];
@@ -91,7 +91,10 @@ export function retryTrace(runs: WorkflowRun[], now: Date): RetryTrace | null {
   const dated = runs.filter((r) => !Number.isNaN(Date.parse(r.createdAt))).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
   if (!dated.length) return null;
   const dayOf = (iso: string) => Math.floor(Date.parse(iso) / DAY_MS);
-  const first = dayOf(dated[0]!.createdAt);
+  // A repository with a full load may have older runs that weren't loaded. The trace starts after the last such gap.
+  const loaded = new Map<RepoId, WorkflowRun[]>();
+  for (const r of dated) loaded.set(r.repoId, [...(loaded.get(r.repoId) ?? []), r]);
+  const first = Math.max(dayOf(dated[0]!.createdAt), ...[...loaded.values()].filter((l) => l.length >= RUNS_LOADED).map((l) => dayOf(l[0]!.createdAt)));
   const days = Array<number>(Math.max(dayOf(now.toISOString()), dayOf(dated.at(-1)!.createdAt)) - first + 1).fill(0);
 
   /** Branch, then push in the order they came, then each check's newest result on that push. */
@@ -106,7 +109,8 @@ export function retryTrace(runs: WorkflowRun[], now: Date): RetryTrace | null {
   for (const pushes of branches.values()) {
     let red = false;
     for (const push of pushes.values()) {
-      if (red) days[dayOf(push.at) - first]!++;
+      const day = dayOf(push.at) - first;
+      if (red && day >= 0) days[day]!++;
       red = [...push.checks.values()].some((c) => c !== null && RED.has(c));
     }
   }

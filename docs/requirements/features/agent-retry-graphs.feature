@@ -23,6 +23,7 @@
 #   In Atmosphere it fills Jesse's screen, with the same scan lines and glow as the others but without the color wash, so the green stays green. In Classic it's the same scope in a thin frame, under his name.
 #   It doesn't move. The other screens keep their static.
 #   What counts as a red check: a failed or timed-out run. Skipped and cancelled runs don't count, and a check that went green again on the same push doesn't either.
+#   The first day is the first one where every repo's runs are loaded. A busy repo's newest 50 can cover only a few days, and drawing zero for the days before would be a lie.
 # Okufre's call (a guess, not the owner's): a retry is a new push to a build branch (feature/...) after a red check on the push before it. Build branches are Jesse's.
 # Okufre's call (a guess): the graph covers only the workflow runs the app already loads, the newest 50 per repo, and says which date it starts from. So it needs no new requests to GitHub.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."

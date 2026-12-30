@@ -92,6 +92,13 @@ describe("Jesse's screen shows his retries, like an oscilloscope", () => {
     expect(retryTrace([], now)).toBeNull();
     expect(retryTrace([at(21, 'a', 'success', { createdAt: '' })], now)).toBeNull();
   });
+  it('starts where every repository is covered, so days nobody loaded are not drawn as zero', () => {
+    const quiet = [at(10, 'q', 'success', { repoId: 'c/quiet' })];
+    // The busy repository has as many runs as the app loads, so what came before the 21st is unknown.
+    const busy = Array.from({ length: 50 }, (_, i) => at(i < 25 ? 21 : 22, i < 25 ? 'a' : 'b', i < 25 ? 'failure' : 'success', { name: `check ${i % 25}` }));
+    expect(retryTrace([...quiet, ...busy], now)).toEqual({ since: '2026-12-21', days: [0, 1, 0], total: 1 });
+    expect(retryTrace([...quiet, ...busy.slice(1)], now)!.since).toBe('2026-12-10'); // one fewer: everything it has is loaded
+  });
   it('counts a push once, however many of its checks run', () => {
     expect(retryTrace([at(20, 'a', 'failure', { name: 'CI' }), at(20, 'a', 'failure', { name: 'Security' }), at(21, 'b', 'success', { name: 'CI' }), at(21, 'b', 'success', { name: 'Security' })], now)!.total).toBe(1);
   });
