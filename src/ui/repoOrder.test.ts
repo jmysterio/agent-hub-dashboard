@@ -1,7 +1,7 @@
 import { chromium, type Browser, type Page } from 'playwright';
 import { createServer, type ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { cleanOrder, inOrder } from '../core/order';
+import { addLast, cleanOrder, inOrder } from '../core/order';
 import { browserPath } from '../testing/browser';
 
 // Scenario names match docs/requirements/features/reorder-repos.feature.
@@ -25,8 +25,8 @@ const LOOKS = {
 } as const;
 type Look = keyof typeof LOOKS;
 
-async function app(look: Look) {
-  const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+async function app(look: Look, viewport = { width: 1440, height: 900 }) {
+  const page = await (await browser.newContext({ viewport })).newPage();
   await page.goto(server.resolvedUrls!.local[0]!);
   await show(page, look);
   return page;
@@ -121,6 +121,29 @@ describe.concurrent('Put the repo list in my own order', () => {
     await add('demo/weather-loom');
     await add('demo/clean-slate');
     expect(await names(page, 'Classic')).toEqual(['agent-hub', 'orbit-watch', 'weather-loom', 'clean-slate']);
+  }, 60_000);
+
+  it('A new repo goes last, also when my order was made in the demo', () => {
+    const shown = ['b', 'c'].map((id) => ({ id }));
+    const order = addLast(['demo/x'], shown, 'a');
+    expect(inOrder([{ id: 'a' }, ...shown], order).map((r) => r.id)).toEqual(['b', 'c', 'a']);
+    expect(addLast([], shown, 'a')).toEqual([]); // no order of my own yet: the usual one stays
+    expect(addLast(['a', 'b'], shown, 'a')).toEqual(['a', 'b']);
+  });
+
+  it('lands where the pointer is after the page scrolls during a drag', async () => {
+    const page = await app('Atmosphere', { width: 1000, height: 700 }); // narrow, so the page scrolls and not the list
+    await row(page, 'Atmosphere', 'orbit-watch').scrollIntoViewIfNeeded();
+    await grip(page, 'Atmosphere', 'agent-hub').hover();
+    const before = (await row(page, 'Atmosphere', 'agent-hub').boundingBox())!;
+    await page.mouse.down();
+    await page.evaluate(() => window.scrollBy({ top: 120, behavior: 'instant' }));
+    const after = (await row(page, 'Atmosphere', 'agent-hub').boundingBox())!;
+    expect(before.y - after.y).toBeGreaterThan(60); // it did scroll
+    const last = (await row(page, 'Atmosphere', 'weather-loom').boundingBox())!;
+    await page.mouse.move(last.x + last.width * 0.8, last.y + last.height * 0.6, { steps: 4 });
+    await page.mouse.up();
+    expect(await names(page, 'Atmosphere')).toEqual(['clean-slate', 'orbit-watch', 'weather-loom', 'agent-hub']);
   }, 60_000);
 
   it('keeps the usual order until I make my own, and ignores a saved order that makes no sense', () => {

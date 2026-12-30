@@ -21,7 +21,7 @@ export function useReorder(ids: string[], onOrder: (ids: string[]) => void): { l
   const list = useRef<HTMLUListElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
   /** Where the rows were when the drag began. The gap moves them, and must not move the places to land. */
-  const start = useRef<{ boxes: DOMRect[]; scroll: number }>({ boxes: [], scroll: 0 });
+  const start = useRef<{ boxes: DOMRect[]; top: number }>({ boxes: [], top: 0 });
 
   const dragging = drag?.id;
   useEffect(() => {
@@ -31,10 +31,13 @@ export function useReorder(ids: string[], onOrder: (ids: string[]) => void): { l
     return () => window.removeEventListener('keydown', cancel);
   }, [dragging]);
 
+  /** Where the list's content starts in the window. It changes when the list scrolls, and when the page does. */
+  const topNow = () => (list.current ? list.current.getBoundingClientRect().top - list.current.scrollTop : 0);
+
   /** How many of the other rows the pointer is past. In a narrow window the monitors stand side by side, so a row can also be passed sideways. */
-  const placeAt = (id: string, x: number, pageY: number) => {
-    const { boxes, scroll } = start.current;
-    const y = pageY + (list.current?.scrollTop ?? 0) - scroll;
+  const placeAt = (id: string, x: number, clientY: number) => {
+    const { boxes, top } = start.current;
+    const y = clientY + top - topNow();
     const sideBySide = boxes.some((b, i) => i > 0 && b.top === boxes[i - 1]!.top);
     return boxes.filter((b, i) => ids[i] !== id && (sideBySide ? y > b.bottom || (y > b.top && x > b.left + b.width / 2) : y > b.top + b.height / 2)).length;
   };
@@ -57,7 +60,7 @@ export function useReorder(ids: string[], onOrder: (ids: string[]) => void): { l
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           e.currentTarget.setPointerCapture(e.pointerId);
-          start.current = { boxes: [...(list.current?.children ?? [])].map((c) => c.getBoundingClientRect()), scroll: list.current?.scrollTop ?? 0 };
+          start.current = { boxes: [...(list.current?.children ?? [])].map((c) => c.getBoundingClientRect()), top: topNow() };
           setDrag({ id, to: ids.indexOf(id) });
         }}
         onPointerMove={(e) => {

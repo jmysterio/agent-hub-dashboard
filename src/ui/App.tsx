@@ -3,6 +3,7 @@ import { makeDesktop, openAppDatabase, type Desktop } from '../app/platform';
 import { createRuntime, DEFAULT_UI, type Look, type Monitor, type Runtime, type UiState } from '../app/runtime';
 import type { Dashboard } from '../core/dashboard';
 import type { SqlDb } from '../core/db/sqldb';
+import { addLast } from '../core/order';
 import { parseRepoName } from '../core/sync/store';
 import { AttentionPanel } from './AttentionPanel';
 import { ConnectionPanel } from './ConnectionPanel';
@@ -157,8 +158,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
     setSyncing(true); // adding a repository syncs it, and in live mode that first sync is the long one
     try {
       const { id } = await rt.addRepository(input);
-      const order = uiRef.current.repoOrder;
-      if (order.length && !order.includes(id)) change({ repoOrder: [...order, id] }); // a new repository goes last
+      change({ repoOrder: addLast(uiRef.current.repoOrder, dash?.repos ?? [], id) });
       await reload();
       return null;
     } catch (e) {
