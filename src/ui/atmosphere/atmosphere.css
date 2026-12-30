@@ -151,8 +151,10 @@
   border-left: 2px solid var(--rule); display: flex; flex-direction: column; overflow: hidden;
 
   ul { flex: 1; display: flex; flex-direction: column; overflow: auto; scrollbar-width: thin; scrollbar-color: #5b5475 #0000; }
-  li { flex: 1 1 0; min-height: 118px; max-height: 260px; border-bottom: 2px solid var(--rule); }
-  li > button { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 9px 4px 9px 14px; gap: 6px; }
+  li { flex: 1 1 0; min-height: 118px; max-height: 260px; border-bottom: 2px solid var(--rule); position: relative; }
+  .grip { right: 0; top: 2px; width: 28px; height: 28px; z-index: 1; color: var(--dim); }
+  .grip:hover { color: #fff; }
+  li > button:not(.grip) { display: flex; flex-direction: column; width: 100%; height: 100%; padding: 9px 4px 9px 14px; gap: 6px; }
   li > button:focus-visible { outline-offset: -4px; }
   .name { font-size: 13px; color: var(--mist); }
   li:nth-child(even) .name { color: var(--gold); }

@@ -4,6 +4,7 @@ import type { SqlDb } from '../core/db/sqldb';
 import { loadDashboard, NO_FILTERS, DEFAULT_POLL_MS, type Dashboard, type StoryFilters } from '../core/dashboard';
 import { FixtureTransport } from '../core/github/fixture-transport';
 import type { GitHubTransport } from '../core/github/transport';
+import { cleanOrder, type RepoOrder } from '../core/order';
 import { cleanScales, FIT, type Scales } from '../core/scales';
 import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
 import { SyncService, type SyncOutcome, type SyncProgress } from '../core/sync/service';
@@ -31,6 +32,8 @@ export interface UiState {
   pollSeconds: number;
   /** The lifecycle spectrum's axis scales in the Classic look. */
   spectrum: Scales;
+  /** The owner's order for the repository list, in both looks. */
+  repoOrder: RepoOrder;
 }
 
 export const DEFAULT_UI: UiState = {
@@ -41,6 +44,7 @@ export const DEFAULT_UI: UiState = {
   filters: NO_FILTERS,
   pollSeconds: DEFAULT_POLL_MS / 1000,
   spectrum: FIT,
+  repoOrder: [],
 };
 
 /** Fixture time: starts at the demo date and keeps running, so "2 h ago" means 2 h ago. Controls can jump forward. */
@@ -209,7 +213,7 @@ export async function createRuntime({ db, liveTransport, clock: given, realNow }
       if (!raw) return structuredClone(DEFAULT_UI);
       try {
         const v = JSON.parse(raw) as Partial<UiState>;
-        return { ...structuredClone(DEFAULT_UI), ...v, look: v.look === 'atmosphere' ? 'atmosphere' : 'classic', expanded: { ...DEFAULT_UI.expanded, ...(v.expanded ?? {}) }, filters: { ...NO_FILTERS, ...(v.filters ?? {}) }, spectrum: cleanScales(v.spectrum) };
+        return { ...structuredClone(DEFAULT_UI), ...v, look: v.look === 'atmosphere' ? 'atmosphere' : 'classic', expanded: { ...DEFAULT_UI.expanded, ...(v.expanded ?? {}) }, filters: { ...NO_FILTERS, ...(v.filters ?? {}) }, spectrum: cleanScales(v.spectrum), repoOrder: cleanOrder(v.repoOrder) };
       } catch {
         return structuredClone(DEFAULT_UI);
       }

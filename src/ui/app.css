@@ -126,6 +126,18 @@ button.danger { color: var(--amber); border-color: rgba(255, 159, 67, .55); }
 .addrepo button:disabled { opacity: .45; cursor: default; }
 .suggest { margin: 0; font: 11px/1.9 var(--mono); color: var(--muted); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
+/* The grip that moves a repository, in both looks. It shows on hover or focus, and the row opens a gap where it will land. */
+.repo { position: relative; }
+.grip { position: absolute; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--muted); cursor: grab; opacity: 0; touch-action: none; }
+.grip svg { width: 8px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.repo .grip { left: 0; top: 7px; width: 12px; height: 24px; }
+li:hover > .grip, .grip:focus-visible, .dragging > .grip { opacity: 1; }
+.grip:hover { color: var(--text); }
+.dragging > .grip { cursor: grabbing; }
+.dragging { opacity: .4; }
+.gap-before { margin-top: 36px; }
+.gap-after { margin-bottom: 36px; }
+
 /* Kanban */
 .filters { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); align-items: center; flex-wrap: wrap; }
 .sel { display: inline-flex; gap: 6px; align-items: center; font: 11.5px/1 var(--mono); color: var(--muted); }

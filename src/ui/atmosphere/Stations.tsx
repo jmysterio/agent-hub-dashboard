@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Monitor } from '../../app/runtime';
 import type { AttentionThing } from '../../core/attention';
 import type { Dashboard, RepoCard } from '../../core/dashboard';
+import { inOrder, type RepoOrder } from '../../core/order';
 import { ageLabel, repoName } from '../format';
+import { useReorder } from '../useReorder';
 import { Crt } from './Crt';
 
 interface Props {
@@ -17,6 +19,8 @@ interface Props {
   onClear: () => void;
   onAdd: (input: string) => Promise<string | null>;
   discover: () => Promise<string[]>;
+  order: RepoOrder;
+  onOrder: (ids: string[]) => void;
 }
 
 /** The word under a monitor. Trouble with the data comes before what the data says. */
@@ -30,15 +34,18 @@ function condition(r: RepoCard, visible: boolean, things: number, now: Date): { 
 }
 
 /** One monitor per repository. Pressing one shows only that repository; a second adds to it, as in the classic look. */
-export function Stations({ dash, things, monitors, now, bump, selected, onSelect, onClear, onAdd, discover }: Props) {
+export function Stations({ dash, things, monitors, now, bump, selected, onSelect, onClear, onAdd, discover, order, onOrder }: Props) {
+  const repos = inOrder(dash.repos, order);
+  const reorder = useReorder(repos.map((r) => r.id), onOrder);
   return (
     <section className="stations" aria-label="Repository monitors">
-      <ul>
-        {dash.repos.map((r) => {
+      <ul ref={reorder.list}>
+        {repos.map((r) => {
           const visible = dash.visibleIds.includes(r.id);
           const state = condition(r, visible, things.filter((t) => t.repoId === r.id).length, now);
           return (
-            <li key={r.id} data-repo={r.id} className={visible ? '' : 'off'}>
+            <li key={r.id} data-repo={r.id} className={`${visible ? '' : 'off'} ${reorder.row(r.id)}`}>
+              {reorder.grip(r.id)}
               <button type="button" aria-pressed={selected.includes(r.id)} onClick={() => onSelect(r.id)} title={selected.includes(r.id) ? `Stop showing only ${repoName(r.id)}` : `Show only ${repoName(r.id)}`}>
                 <span className="name zen">{repoName(r.id)}</span>
                 <Crt picture={monitors[r.id]?.picture ?? null} bump={bump} />
