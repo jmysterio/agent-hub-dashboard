@@ -68,6 +68,51 @@ export function releaseMonitor(repoIds: RepoId[], releases: ReleaseInfo[], pulls
   });
 }
 
+// ------------------------------------------------------------------ retries
+
+export interface RetryTrace {
+  /** The first day, as YYYY-MM-DD in UTC: the day of the oldest run loaded. */
+  since: string;
+  /** Retries on each day, from the first day to today. */
+  days: number[];
+  total: number;
+}
+
+const DAY_MS = 86_400_000;
+const RED = new Set(['failure', 'timed_out', 'startup_failure']);
+/** Runs that say nothing about the push: skipped by a rule, or cancelled because a newer push came. */
+const SILENT = new Set(['skipped', 'cancelled', 'neutral']);
+
+/**
+ * How often a build needed another go. A retry is a new push to a build branch (feature/...) after a red check on the push before it.
+ * It only knows the runs that are loaded, so it says since when. Null when there are none, because that isn't the same as no retries.
+ */
+export function retryTrace(runs: WorkflowRun[], now: Date): RetryTrace | null {
+  const dated = runs.filter((r) => !Number.isNaN(Date.parse(r.createdAt))).sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
+  if (!dated.length) return null;
+  const dayOf = (iso: string) => Math.floor(Date.parse(iso) / DAY_MS);
+  const first = dayOf(dated[0]!.createdAt);
+  const days = Array<number>(Math.max(dayOf(now.toISOString()), dayOf(dated.at(-1)!.createdAt)) - first + 1).fill(0);
+
+  /** Branch, then push in the order they came, then each check's newest result on that push. */
+  const branches = new Map<string, Map<string, { at: string; checks: Map<string, string | null> }>>();
+  for (const r of dated) {
+    if (!r.headBranch?.startsWith('feature/') || !r.headSha) continue;
+    const key = `${r.repoId}|${r.headBranch}`;
+    const pushes = branches.get(key) ?? branches.set(key, new Map()).get(key)!;
+    const push = pushes.get(r.headSha) ?? pushes.set(r.headSha, { at: r.createdAt, checks: new Map() }).get(r.headSha)!;
+    if (!SILENT.has(r.conclusion ?? '')) push.checks.set(r.name, r.conclusion);
+  }
+  for (const pushes of branches.values()) {
+    let red = false;
+    for (const push of pushes.values()) {
+      if (red) days[dayOf(push.at) - first]!++;
+      red = [...push.checks.values()].some((c) => c !== null && RED.has(c));
+    }
+  }
+  return { since: new Date(first * DAY_MS).toISOString().slice(0, 10), days, total: days.reduce((a, b) => a + b, 0) };
+}
+
 // ------------------------------------------------------------------ agent status
 
 export interface AgentStatus {
@@ -77,20 +122,22 @@ export interface AgentStatus {
   /** Always Unknown until agents write events. See docs/agent-events.md. */
   status: 'Unknown';
   reason: string;
+  /** Only for Jesse, whose build branches show his retries. Null when no runs are loaded. */
+  retries?: RetryTrace | null;
 }
 
 /**
  * Agent Hub's agents come from the hub's own agents/*.md files. Execution cannot be confirmed from GitHub activity,
  * so the status is Unknown, and the panel says what would change that.
  */
-export function agentStatuses(agents: (AgentDefinition & { repoId: RepoId })[]): AgentStatus[] {
+export function agentStatuses(agents: (AgentDefinition & { repoId: RepoId })[], retries: RetryTrace | null = null): AgentStatus[] {
   const seen = new Set<string>();
   const out: AgentStatus[] = [];
   for (const a of agents) {
     const name = a.name ?? a.fileName.replace(/\.md$/, '');
     if (seen.has(name.toLowerCase())) continue;
     seen.add(name.toLowerCase());
-    out.push({ name, role: a.role, model: a.model, status: 'Unknown', reason: 'No agent events yet. GitHub activity alone cannot confirm an agent is running.' });
+    out.push({ name, role: a.role, model: a.model, status: 'Unknown', reason: 'No agent events yet. GitHub activity alone cannot confirm an agent is running.', ...(name.toLowerCase() === 'jesse' && { retries }) });
   }
   return out;
 }

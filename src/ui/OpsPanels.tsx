@@ -5,6 +5,7 @@ import { ageLabel, repoName } from './format';
 import { ExtLink } from './links';
 import { Lamp, type LampKind } from './Lamp';
 import { Panel } from './Panel';
+import { Scope, ScopeWords } from './Scope';
 
 const STATE_LAMP: Record<PipelineState, [LampKind, string]> = {
   failing: ['fail', 'Failed'],
@@ -87,6 +88,7 @@ export function AgentsPanel({ dash, expanded, onToggle }: { dash: Dashboard; exp
                 <div className="grow">
                   <span className="strong">{a.name}</span> <span className="muted">{a.role}</span>
                   <div className="sub"><span>Status: {a.status}</span>{a.model && <span>model {a.model}</span>}</div>
+                  {a.retries !== undefined && <div className="scope-row"><Scope retries={a.retries} /><ScopeWords retries={a.retries} /></div>}
                 </div>
               </li>
             ))}

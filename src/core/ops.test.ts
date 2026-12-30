@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agentStatuses, pipelineHealth, releaseMonitor } from './ops';
+import { agentStatuses, pipelineHealth, releaseMonitor, retryTrace } from './ops';
 import type { PullRequest, ReleaseInfo, WorkflowRun } from './model';
 
 const run = (over: Partial<WorkflowRun>): WorkflowRun => ({ repoId: 'a/b', id: 1, name: 'CI', headBranch: 'main', headSha: 'x', event: 'push', status: 'completed', conclusion: 'success', htmlUrl: 'https://github.com/a/b/actions/runs/1', createdAt: '2026-12-23T10:00:00Z', updatedAt: '2026-12-23T10:00:00Z', ...over });
@@ -71,5 +71,45 @@ describe('pipeline run length', () => {
   it('never reports a negative or made-up length', () => {
     expect(pipelineHealth([run({ createdAt: '2026-12-23T10:06:00Z', updatedAt: '2026-12-23T10:00:00Z' })], [])[0]!.minutes).toBe(0);
     expect(pipelineHealth([run({ createdAt: '' })], [])[0]!.minutes).toBeNull();
+  });
+});
+
+// Scenario names match docs/requirements/features/agent-retry-graphs.feature.
+describe("Jesse's screen shows his retries, like an oscilloscope", () => {
+  const now = new Date('2026-12-23T14:00:00Z');
+  let id = 0;
+  /** A run for push `sha`, on day `day` of December. */
+  const at = (day: number, sha: string, conclusion: string, over: Partial<WorkflowRun> = {}) => run({ id: ++id, headBranch: 'feature/x', headSha: sha, conclusion, createdAt: `2026-12-${day}T10:00:00Z`, updatedAt: `2026-12-${day}T10:05:00Z`, ...over });
+
+  it('Retries show as a line', () => {
+    // Red, red again, then green, all on one branch. Two pushes came after a red check.
+    expect(retryTrace([at(20, 'a', 'failure'), at(20, 'b', 'timed_out', { createdAt: '2026-12-20T12:00:00Z' }), at(22, 'c', 'success')], now)).toEqual({ since: '2026-12-20', days: [1, 0, 1, 0], total: 2 });
+  });
+  it('No retries is a flat line', () => {
+    expect(retryTrace([at(21, 'a', 'success'), at(22, 'b', 'success')], now)).toEqual({ since: '2026-12-21', days: [0, 0, 0], total: 0 });
+  });
+  it("No data isn't shown as zero", () => {
+    expect(retryTrace([], now)).toBeNull();
+    expect(retryTrace([at(21, 'a', 'success', { createdAt: '' })], now)).toBeNull();
+  });
+  it('counts a push once, however many of its checks run', () => {
+    expect(retryTrace([at(20, 'a', 'failure', { name: 'CI' }), at(20, 'a', 'failure', { name: 'Security' }), at(21, 'b', 'success', { name: 'CI' }), at(21, 'b', 'success', { name: 'Security' })], now)!.total).toBe(1);
+  });
+  it('only counts build branches, and keeps branches and repositories apart', () => {
+    expect(retryTrace([at(20, 'a', 'failure', { headBranch: 'release/2026-12-20' }), at(21, 'b', 'success', { headBranch: 'release/2026-12-20' })], now)!.total).toBe(0);
+    expect(retryTrace([at(20, 'a', 'failure'), at(21, 'b', 'success', { headBranch: 'feature/y' }), at(21, 'c', 'success', { repoId: 'c/d' })], now)!.total).toBe(0);
+  });
+  it("a skipped run doesn't hide a red check, and a cancelled one isn't red", () => {
+    expect(retryTrace([at(20, 'a', 'failure'), at(20, 'a', 'skipped', { createdAt: '2026-12-20T11:00:00Z' }), at(21, 'b', 'success')], now)!.total).toBe(1);
+    expect(retryTrace([at(20, 'a', 'cancelled'), at(21, 'b', 'success')], now)!.total).toBe(0);
+  });
+  it('a check that went green again on the same push needed no fix', () => {
+    expect(retryTrace([at(20, 'a', 'failure'), at(20, 'a', 'success', { createdAt: '2026-12-20T11:00:00Z' }), at(21, 'b', 'success')], now)!.total).toBe(0);
+  });
+  it('The other agents stay as they are', () => {
+    const def = (name: string) => ({ repoId: 'a/hub', path: '', fileName: `${name}.md`, name, role: null, model: null }) as unknown as Parameters<typeof agentStatuses>[0][number];
+    const [jesse, marie] = agentStatuses([def('Jesse'), def('Marie')], null);
+    expect(jesse!.retries).toBeNull();
+    expect(marie).not.toHaveProperty('retries');
   });
 });

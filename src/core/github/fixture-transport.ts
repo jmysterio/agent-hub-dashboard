@@ -37,6 +37,8 @@ export interface FixtureRun {
   id: number;
   name: string;
   branch: string;
+  /** Names an earlier push on the branch. Without it the run is on the branch's latest commit. */
+  push?: string;
   event?: string;
   status?: 'completed' | 'in_progress' | 'queued';
   conclusion?: 'success' | 'failure' | 'cancelled' | null;
@@ -241,7 +243,7 @@ export class FixtureTransport implements GitHubTransport {
     }
     if (rest === '/actions/runs') {
       const runs = [...repo.runs].sort((a, b) => b.updated.localeCompare(a.updated));
-      return { total_count: runs.length, workflow_runs: this.page(runs, params).map((r) => ({ id: r.id, name: r.name, head_branch: r.branch, head_sha: fakeSha(`${repo.fullName}/${r.branch}`), event: r.event ?? 'push', status: r.status ?? 'completed', conclusion: r.conclusion === undefined ? 'success' : r.conclusion, html_url: `https://github.com/${repo.fullName}/actions/runs/${r.id}`, created_at: r.created, updated_at: r.updated })) };
+      return { total_count: runs.length, workflow_runs: this.page(runs, params).map((r) => ({ id: r.id, name: r.name, head_branch: r.branch, head_sha: fakeSha(`${repo.fullName}/${r.branch}${r.push ? `@${r.push}` : ''}`), event: r.event ?? 'push', status: r.status ?? 'completed', conclusion: r.conclusion === undefined ? 'success' : r.conclusion, html_url: `https://github.com/${repo.fullName}/actions/runs/${r.id}`, created_at: r.created, updated_at: r.updated })) };
     }
     if (rest === '/tags') return this.page(repo.tags.map((name) => ({ name, commit: { sha: fakeSha(`${repo.fullName}/tag/${name}`) } })), params);
     return 'missing';

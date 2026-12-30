@@ -1,4 +1,4 @@
-# Status: draft
+# Status: approved 2026-12-28
 # Epic: none
 # Priority: P3
 # Size: Medium
@@ -15,6 +15,14 @@
 # Also covers: the owner's later ask on the same call, the same metric in the Classic look.
 # Why: the agents' screens look busy but show nothing real.
 # Marie's design notes: a black and green oscilloscope (the owner's words, 2026-12-28): black screen, thin glowing green line, faint green grid. In Atmosphere it sits on Jesse's screen and keeps the scan lines and glow. Classic gets the same scope in a plain frame.
+# Design: (Marie, 2026-12-30)
+#   The screen is black with a faint green grid. The line is thin, bright green and glows, with a small bright dot at today's end.
+#   Left is the first day, right is today, one point per day. Flat at zero sits on the lowest grid line, so it reads as a live scope and not as a broken one.
+#   Under it, in words: "4 retries since Dec 11". The words carry the number, so nobody has to read it off the line.
+#   No data: the grid stays, the words "No data yet" sit on it, and there's no line.
+#   In Atmosphere it fills Jesse's screen, with the same scan lines and glow as the others but without the color wash, so the green stays green. In Classic it's the same scope in a thin frame, under his name.
+#   It doesn't move. The other screens keep their static.
+#   What counts as a red check: a failed or timed-out run. Skipped and cancelled runs don't count, and a check that went green again on the same push doesn't either.
 # Okufre's call (a guess, not the owner's): a retry is a new push to a build branch (feature/...) after a red check on the push before it. Build branches are Jesse's.
 # Okufre's call (a guess): the graph covers only the workflow runs the app already loads, the newest 50 per repo, and says which date it starts from. So it needs no new requests to GitHub.
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."

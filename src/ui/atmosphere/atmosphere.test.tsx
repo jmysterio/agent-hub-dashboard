@@ -322,7 +322,7 @@ describe('Atmosphere look', () => {
       expect(a.rel).toContain('noopener');
       expect(a.target).toBe('_blank');
     }
-    expect(screen.getAllByText('No signal').length).toBe(document.querySelectorAll('.crew li').length);
+    expect(screen.getAllByText('No signal').length).toBe(document.querySelectorAll('.crew li').length - 1); // all but Jesse, who has a scope
     expect(document.querySelector('.crew')!.textContent).not.toMatch(/Status: (Working|Active|Busy)/i);
   }, 40_000);
 });

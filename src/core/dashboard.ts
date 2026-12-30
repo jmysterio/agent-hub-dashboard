@@ -3,7 +3,7 @@ import { prioritiesBox, type PrioritiesBox } from './agenthub/priorities';
 import type { SqlDb } from './db/sqldb';
 import { hubVersions, type HubVersion } from './agenthub/versions';
 import { deriveAttention, type AttentionItem } from './attention';
-import { agentStatuses, pipelineHealth, releaseMonitor, type AgentStatus, type PipelineRow, type ReleaseSummary } from './ops';
+import { agentStatuses, pipelineHealth, releaseMonitor, retryTrace, type AgentStatus, type PipelineRow, type ReleaseSummary } from './ops';
 import { STATUSES, type Status } from './lifecycle/types';
 import type { Issue, PullRequest, Repository, Story } from './model';
 import { loadAgents, loadIssues, loadPriorities, loadPulls, loadReleaseInfo, loadRepositories, loadRuns, loadStories, loadSyncStates, type SyncState } from './sync/store';
@@ -109,7 +109,7 @@ export async function loadDashboard(db: SqlDb, selected: string[], clock: Clock,
     pipeline: pipelineHealth(runs.filter((r) => visible.has(r.repoId)), pulls.filter((p) => visible.has(p.repoId))),
     releases: releaseMonitor(ids, releaseInfo, pulls),
     versions: hubVersions(repos, ids),
-    agents: agentStatuses(agentDefs),
+    agents: agentStatuses(agentDefs, retryTrace(runs.filter((r) => visible.has(r.repoId)), now)),
     oldestSuccessAt: vCards.some((c) => !c.lastSuccessAt) ? null : (successes[0] ?? null),
     anyFailing: vCards.some((c) => c.staleness.freshness === 'failing'),
     anyStale: vCards.some((c) => c.staleness.freshness === 'stale' || c.staleness.freshness === 'never'),

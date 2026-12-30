@@ -231,6 +231,9 @@
   .crt { height: 132px; border: 1px solid #6a4a78; border-radius: 7px; }
   .crt::before { content: ""; position: absolute; inset: 0; z-index: 1; background: var(--t); mix-blend-mode: multiply; }
   .crt b { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; font: 12px var(--zen); color: #fff; text-shadow: 0 0 6px #000, 0 0 3px #000; }
+  .crt.tuned::before { content: none; }
+  .scope { position: absolute; inset: 0; }
+  .scope-words { color: #7dffa0; }
   li:nth-child(6n + 1) { --t: #45d6b8; }
   li:nth-child(6n + 2) { --t: #ffb13d; }
   li:nth-child(6n + 3) { --t: #ff74b8; }
