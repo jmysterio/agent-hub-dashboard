@@ -96,6 +96,9 @@ export interface Issue {
   updatedAt: string;
 }
 
+/** How many of a repository's newest workflow runs are loaded. */
+export const RUNS_LOADED = 50;
+
 export interface WorkflowRun {
   repoId: RepoId;
   id: number;

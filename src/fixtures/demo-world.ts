@@ -155,6 +155,11 @@ const orbitWatch: FixtureRepo = {
     { number: 34, title: 'Tidy the story template', author: 'demo-owner', labels: ['process'], created: '2026-12-19T08:00:00Z', updated: '2026-12-19T08:00:00Z' },
   ],
   runs: [
+    { id: 9090, name: 'Rulebook check', branch: 'feature/track-debris-field', push: 'first', conclusion: 'failure', created: '2026-12-20T09:10:00Z', updated: '2026-12-20T09:14:00Z' },
+    { id: 9091, name: 'Rulebook check', branch: 'feature/track-debris-field', push: 'second', conclusion: 'failure', created: '2026-12-20T13:20:00Z', updated: '2026-12-20T13:25:00Z' },
+    { id: 9092, name: 'Rulebook check', branch: 'feature/track-debris-field', conclusion: 'success', created: '2026-12-21T09:30:00Z', updated: '2026-12-21T09:34:00Z' },
+    { id: 9093, name: 'Rulebook check', branch: 'feature/solar-storm-banner', push: 'first', conclusion: 'failure', created: '2026-12-23T06:00:00Z', updated: '2026-12-23T06:05:00Z' },
+    { id: 9094, name: 'Rulebook check', branch: 'feature/solar-storm-banner', push: 'second', conclusion: 'failure', created: '2026-12-23T09:15:00Z', updated: '2026-12-23T09:20:00Z' },
     { id: 9101, name: 'Rulebook check', branch: 'release/2026-12-23', conclusion: 'failure', created: '2026-12-23T08:55:00Z', updated: '2026-12-23T09:01:00Z' },
     { id: 9102, name: 'Scripts, hooks and JSON', branch: 'release/2026-12-23', conclusion: 'success', created: '2026-12-23T08:55:00Z', updated: '2026-12-23T08:58:00Z' },
     { id: 9103, name: 'Rulebook check', branch: 'main', conclusion: 'success', created: '2026-12-22T17:00:00Z', updated: '2026-12-22T17:04:00Z' },

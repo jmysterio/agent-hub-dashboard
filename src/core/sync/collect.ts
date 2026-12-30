@@ -5,7 +5,7 @@ import { GitHubError } from '../github/transport';
 import { inOrder } from './inOrder';
 import type { Clock } from '../clock';
 import { hasRetryCapComment, latestVersion, parseAdopters, parseAgentFile, parseAgentHubPin, parseFeatureFile, parseQaState, parseStoriesTable, type AgentDefinition, type StoryRow } from '../agenthub/parse';
-import type { AdoptionState, BranchInfo, CiState, Issue, PrKind, PullRequest, RepoSnapshot, ReleaseInfo, ReviewState, RoleInCharge, Story, WorkflowRun } from '../model';
+import { RUNS_LOADED, type AdoptionState, type BranchInfo, type CiState, type Issue, type PrKind, type PullRequest, type RepoSnapshot, type ReleaseInfo, type ReviewState, type RoleInCharge, type Story, type WorkflowRun } from '../model';
 
 const FEATURES_DIR = 'docs/requirements/features';
 const STORIES_FILE = 'docs/requirements/stories.md';
@@ -364,7 +364,7 @@ export async function collectRepo(ctx: CollectContext): Promise<RepoSnapshot> {
     ? issuesRaw.filter((i) => !i.pull_request).map((i) => ({ repoId: id, number: i.number, title: i.title, author: i.user?.login ?? null, labels: i.labels.map((l) => l.name), htmlUrl: i.html_url, createdAt: i.created_at, updatedAt: i.updated_at }))
     : null;
 
-  const runsRaw = await optional('workflow runs', () => client.getJson<{ workflow_runs: { id: number; name: string; head_branch: string | null; head_sha: string | null; event: string | null; status: string; conclusion: string | null; html_url: string; created_at: string; updated_at: string }[] }>(id, 'runs', `${base}/actions/runs?per_page=50`));
+  const runsRaw = await optional('workflow runs', () => client.getJson<{ workflow_runs: { id: number; name: string; head_branch: string | null; head_sha: string | null; event: string | null; status: string; conclusion: string | null; html_url: string; created_at: string; updated_at: string }[] }>(id, 'runs', `${base}/actions/runs?per_page=${RUNS_LOADED}`));
   const runs: WorkflowRun[] | null = runsRaw
     ? runsRaw.body.workflow_runs.map((r) => ({ repoId: id, id: r.id, name: r.name, headBranch: r.head_branch, headSha: r.head_sha, event: r.event, status: r.status, conclusion: r.conclusion, htmlUrl: r.html_url, createdAt: r.created_at, updatedAt: r.updated_at }))
     : null;
