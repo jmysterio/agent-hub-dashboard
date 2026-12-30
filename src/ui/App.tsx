@@ -3,6 +3,7 @@ import { makeDesktop, openAppDatabase, type Desktop } from '../app/platform';
 import { createRuntime, DEFAULT_UI, type Look, type Monitor, type Runtime, type UiState } from '../app/runtime';
 import type { Dashboard } from '../core/dashboard';
 import type { SqlDb } from '../core/db/sqldb';
+import { addLast } from '../core/order';
 import { parseRepoName } from '../core/sync/store';
 import { AttentionPanel } from './AttentionPanel';
 import { ConnectionPanel } from './ConnectionPanel';
@@ -157,7 +158,8 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
     if (!parseRepoName(input)) return 'Use owner/name, or paste the repository link from GitHub.';
     setSyncing(true); // adding a repository syncs it, and in live mode that first sync is the long one
     try {
-      await rt.addRepository(input);
+      const { id } = await rt.addRepository(input);
+      change({ repoOrder: addLast(uiRef.current.repoOrder, dash?.repos ?? [], id) });
       await reload();
       return null;
     } catch (e) {
@@ -168,8 +170,11 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   };
   const removeRepository = async (id: string) => {
     await rt?.removeRepository(id);
+    change({ repoOrder: uiRef.current.repoOrder.filter((x) => x !== id) });
     select(uiRef.current.selected.filter((x) => x !== id));
   };
+  /** Keeps the places of repositories not in this list, such as the live ones while the demo is on. */
+  const onOrder = (ids: string[]) => void change({ repoOrder: [...ids, ...uiRef.current.repoOrder.filter((x) => !ids.includes(x))] });
 
   const now = useMemo(() => (dash ? new Date(dash.generatedAt) : new Date()), [dash]);
 
@@ -219,6 +224,8 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
       live={!fixtureMode}
       onAdd={addRepository}
       onRemove={removeRepository}
+      order={ui.repoOrder}
+      onOrder={onOrder}
     />
   );
   const connection = <ConnectionPanel desktop={desktop} live={!fixtureMode} expanded={!!ui.expanded.connection} onToggle={() => toggle('connection')} onSwitch={switchMode} />;
@@ -237,7 +244,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   if (ui.look === 'atmosphere') {
     return (
       <Suspense fallback={<p className="empty" role="status">Loading the other look…</p>}>
-        <Atmosphere {...shared} ui={ui} onSelect={pickRepo} onClear={() => select([])} onAdd={addRepository} discover={discover} onMonitors={onMonitors} drawer={drawer} settings={<>{repos}{connection}{system}</>} />
+        <Atmosphere {...shared} ui={ui} onSelect={pickRepo} onClear={() => select([])} onAdd={addRepository} discover={discover} onMonitors={onMonitors} onOrder={onOrder} drawer={drawer} settings={<>{repos}{connection}{system}</>} />
       </Suspense>
     );
   }
