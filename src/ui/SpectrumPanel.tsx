@@ -7,7 +7,8 @@ import { Panel } from './Panel';
 
 const W = 960;
 const H = 250;
-const PAD = { l: 168, r: 24, t: 20, b: 44 };
+const PAD = { l: 168, r: 48, t: 20, b: 44 };
+const UNCLASSIFIED_X = 52;
 const ROW_GAP = 30;
 const MAX_ROWS = 4;
 /** The tallest one story is drawn at Fit. */
@@ -49,8 +50,8 @@ export function SpectrumPanel({ dash, expanded, onToggle, scales, onScales }: { 
     return { id, counts: STATUSES.map((st) => mine.filter((s) => s.status === st).length) };
   });
   const totals = STATUSES.map((s) => dash.statusCounts[s]);
-  // Everything drawn at a height: each ridge's tallest point over its own base line, and the Unclassified square over the front one.
-  const peaks = [...rows.map((r, i) => ({ n: Math.max(...r.counts), lift: (rows.length - 1 - i) * ROW_GAP })), { n: dash.statusCounts.Unclassified, lift: 0 }];
+  // Everything drawn at a height: each ridge's tallest point over its own base line.
+  const peaks = rows.map((r, i) => ({ n: Math.max(...r.counts), lift: (rows.length - 1 - i) * ROW_GAP }));
   // Fit: the tallest of them just reaches the top. Few stories keep a gentle height instead of filling the graph.
   const fit = Math.min(MAX_UNIT, ...peaks.map((p) => (H - PAD.b - PAD.t - p.lift) / Math.max(1, p.n)));
   const unit = (fit * scales.y) / 100;
@@ -58,9 +59,8 @@ export function SpectrumPanel({ dash, expanded, onToggle, scales, onScales }: { 
   const height = Math.ceil(Math.max(H, ...peaks.map((p) => PAD.t + p.n * unit + p.lift + PAD.b)));
   const width = (W * scales.x) / 100;
   const bottom = height - PAD.b;
-  const plotW = width - PAD.l - PAD.r - 130;
+  const plotW = width - PAD.l - PAD.r;
   const x = (i: number, depth: number) => PAD.l + depth * 7 + (i * plotW) / (STATUSES.length - 1);
-  const ux = width - PAD.r - 44;
   const summary = [...STATUSES.map((s, i) => `${s} ${totals[i]}`), `Unclassified ${dash.statusCounts.Unclassified}`].join(', ');
   const perRepo = rows.map((r) => `${repoName(r.id)}: ${r.counts.join(', ')}`).join('; ');
 
@@ -114,16 +114,15 @@ export function SpectrumPanel({ dash, expanded, onToggle, scales, onScales }: { 
               </text>
             );
           })}
-          {/* Unclassified is not a lifecycle state, so it sits apart as a hollow square at the front. */}
-          <rect x={ux - 4.5} y={bottom - dash.statusCounts.Unclassified * unit - 4.5} width="9" height="9" className="sq" />
           {STATUSES.map((s, i) => (
             <g key={s}>
               <text x={x(i, 0)} y={height - 22} className="lab" textAnchor="middle">{s}</text>
               <text x={x(i, 0)} y={height - 6} className="val" textAnchor="middle">{totals[i]}</text>
             </g>
           ))}
-          <text x={ux} y={height - 22} className="lab" textAnchor="middle">Unclassified</text>
-          <text x={ux} y={height - 6} className="val amber" textAnchor="middle">{dash.statusCounts.Unclassified}</text>
+          {/* Not a lifecycle state, so it stands before them, with no ridge over it. */}
+          <text x={UNCLASSIFIED_X} y={height - 22} className="lab" textAnchor="middle">Unclassified</text>
+          <text x={UNCLASSIFIED_X} y={height - 6} className="val muted" textAnchor="middle">{dash.statusCounts.Unclassified}</text>
         </svg>
       </div>
     </Panel>

@@ -4,6 +4,8 @@ import { Lamp, type LampKind } from './Lamp';
 import { Panel } from './Panel';
 import { ageLabel, repoName } from './format';
 import { ExtLink } from './links';
+import { inOrder, type RepoOrder } from '../core/order';
+import { useReorder } from './useReorder';
 
 const HEALTH: Record<Health, [LampKind, string]> = {
   healthy: ['ok', 'Healthy'],
@@ -40,9 +42,13 @@ interface Props {
   /** Live data: suggestions come from GitHub, not the fixtures. */
   live: boolean;
   now: Date;
+  order: RepoOrder;
+  onOrder: (ids: string[]) => void;
 }
 
-export function ReposPanel({ dash, selected, expanded, onToggle, onSelect, onClear, onAdd, onRemove, discover, live, now }: Props) {
+export function ReposPanel({ dash, selected, expanded, onToggle, onSelect, onClear, onAdd, onRemove, discover, live, now, order, onOrder }: Props) {
+  const repos = inOrder(dash.repos, order);
+  const reorder = useReorder(repos.map((r) => r.id), onOrder);
   const [input, setInput] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [suggest, setSuggest] = useState<string[]>([]);
@@ -65,13 +71,14 @@ export function ReposPanel({ dash, selected, expanded, onToggle, onSelect, onCle
       {dash.repos.length === 0 && (
         <p className="empty">{live ? 'No repositories yet. Add one below as owner/name and NEON//OPS starts watching it.' : 'No repositories. Add one below.'}</p>
       )}
-      <ul className="repolist scroll" aria-label="Repositories">
-        {dash.repos.map((r) => {
+      <ul className="repolist scroll" aria-label="Repositories" ref={reorder.list}>
+        {repos.map((r) => {
           const on = dash.mode === 'all' || selected.includes(r.id);
           const [lamp, word] = HEALTH[r.health];
           const stale = r.staleness.freshness === 'stale' || r.staleness.freshness === 'failing' || r.staleness.freshness === 'never';
           return (
-            <li className={`repo ${on ? 'on' : 'off'}`} key={r.id}>
+            <li className={`repo ${on ? 'on' : 'off'} ${reorder.row(r.id)}`} key={r.id}>
+              {reorder.grip(r.id)}
               <label className="pick">
                 <input type="checkbox" checked={selected.includes(r.id)} onChange={() => onSelect(r.id)} aria-label={`Show ${r.fullName}`} />
                 <span className="name">{repoName(r.id)}</span>

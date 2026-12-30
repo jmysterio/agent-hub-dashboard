@@ -1,4 +1,4 @@
-# Status: draft
+# Status: approved 2026-12-28
 # Epic: none
 # Priority: P3
 # Size: Small
@@ -13,6 +13,12 @@
 # From: the owner's ideas on a call, 2026-12-27 (voice), then "Write them up"
 # Why: the Unclassified box looks clickable but is only a label.
 # Marie's design notes: plain muted text with its count, left of the spectrum, lined up with the first column's label; exact spot is Marie's call at design time.
+# Design: (Marie, 2026-12-30)
+#   "Unclassified" and its count move to the left end of the line of state names, before Planning, in the same small type. The count is muted too, not amber.
+#   The little hollow square goes: it's the part that looks like a checkbox, and the count already says the number.
+#   The ridges take the space it leaves on the right. The pointer stays an arrow over every word in the graph.
+#     Unclassified   Planning   Backlog   Ready to build   In progress   Review ready   Done
+#          1            3          1            5               3             2           4
 # Owner's call, 2026-12-27: write them up for the backlog. Then, the same day: "Let's get Okufre and Marie building."
 # Definition of done: see "Definition of done" in agents/solution-architect.md (Agent Hub)
 

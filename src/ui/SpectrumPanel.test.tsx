@@ -8,6 +8,7 @@ import type { Dashboard } from '../core/dashboard';
 import { openSqlJs } from '../core/db/sqljs';
 import { cleanScales, FIT, type Scales } from '../core/scales';
 import { STATUSES } from '../core/lifecycle/types';
+import { inBrowser } from '../testing/browser';
 import { App } from './App';
 import { SpectrumPanel, smoothPath } from './SpectrumPanel';
 
@@ -40,13 +41,13 @@ describe('Adjustable scales on the lifecycle spectrum (Classic)', () => {
     for (const dash of [
       dashOf([[0, 0, 3, 0, 0, 120]]),
       dashOf([[90, 2, 0, 0, 40, 200], [5, 0, 60, 0, 0, 3], [0, 0, 0, 0, 0, 0], [1, 80, 0, 0, 7, 75]]),
-      dashOf([[0, 0, 0, 0, 0, 1]], 300), // the Unclassified square has to fit too
+      dashOf([[0, 0, 0, 0, 0, 1]], 300), // Unclassified is only a label, so many of them change nothing
       dashOf([[2, 1, 4, 3, 2, 3]]),
     ]) {
       const c = draw(dash);
       const [, , width, height] = box(c);
       expect(height).toBe(250); // the graph's own size: it did not grow, so nothing scrolls
-      const ys = [...ridgeYs(c), Number(c.querySelector('.sq')!.getAttribute('y'))];
+      const ys = ridgeYs(c);
       expect(Math.min(...ys)).toBeGreaterThanOrEqual(0);
       expect(Math.max(...ys)).toBeLessThanOrEqual(height);
       expect(Math.max(...ridgeXs(c))).toBeLessThanOrEqual(width);
@@ -102,5 +103,34 @@ describe('Adjustable scales on the lifecycle spectrum (Classic)', () => {
     expect(cleanScales({ x: 'wide', y: Number.NaN })).toEqual(FIT);
     expect(cleanScales({ x: 9000, y: -4 })).toEqual({ x: 300, y: 50 });
     expect(cleanScales({ x: 150, y: 75 })).toEqual({ x: 150, y: 75 });
+  });
+});
+
+// Scenario names match docs/requirements/features/unclassified-label.feature.
+describe('"Unclassified" stops looking like a button (Classic)', () => {
+  const label = (c: HTMLElement) => [...c.querySelectorAll('svg text')].find((t) => t.textContent === 'Unclassified')!;
+
+  it('It reads as a label', () => {
+    const c = draw(dashOf([[3, 1, 5, 3, 2, 4]], 7));
+    expect(c.querySelector('svg')!.querySelector('rect, button, a, [role="button"], [tabindex]')).toBeNull();
+    const seen = inBrowser<{ cursor: string[]; colour: string[] }>({
+      css: ['src/ui/tokens.css', 'src/ui/app.css'].map((f) => readFileSync(f, 'utf8')).join('\n'),
+      body: c.innerHTML,
+      script: `const words = [...document.querySelectorAll('svg text')];
+        const at = words.findIndex((t) => t.textContent === 'Unclassified');
+        const mine = [words[at], words[at + 1]].map((t) => getComputedStyle(t));
+        const muted = getComputedStyle(words.find((t) => t.textContent === 'Planning')).fill;
+        return { cursor: mine.map((s) => s.cursor), colour: mine.map((s) => s.fill === muted ? 'muted' : s.fill) };`,
+    });
+    expect(label(c).nextElementSibling!.textContent).toBe('7');
+    expect(seen).toEqual({ cursor: ['default', 'default'], colour: ['muted', 'muted'] });
+  }, 60_000);
+
+  it('It sits on the left', () => {
+    const c = draw(dashOf([[3, 1, 5, 3, 2, 4]], 7));
+    const x = Number(label(c).getAttribute('x'));
+    expect(x).toBeLessThan(Math.min(...ridgeXs(c)));
+    const planning = [...c.querySelectorAll('svg text')].find((t) => t.textContent === 'Planning')!;
+    expect(label(c).getAttribute('y')).toBe(planning.getAttribute('y'));
   });
 });

@@ -1,4 +1,5 @@
 import '@fontsource/departure-mono/400.css';
+import earth from './art/earth.svg';
 import '@fontsource/zen-dots/400.css';
 import './atmosphere.css';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -35,6 +36,7 @@ export interface AtmosphereProps {
   onAdd: (input: string) => Promise<string | null>;
   discover: () => Promise<string[]>;
   onMonitors: (monitors: Record<string, Monitor>) => void;
+  onOrder: (ids: string[]) => void;
   /** The fixture controls, while they are open. */
   drawer: ReactNode;
   /** The classic Repositories, Connection and System check panels. Settings are plain forms, so both looks use the same ones. */
@@ -77,7 +79,7 @@ export default function Atmosphere(p: AtmosphereProps) {
   return (
     <div className="atmo">
       <header className="a-top">
-        <h1>Atmosphere</h1>
+        <h1><img className="logo" src={earth} alt="" />Atmosphere</h1>
         <p className={`now zen ${news ? 'has-news' : ''}`}>
           <span>{weather.name}</span>
           <small className="fact">{weather.line}</small>
@@ -113,7 +115,7 @@ export default function Atmosphere(p: AtmosphereProps) {
             )}
           </section>
           <ColumnView dash={dash} things={things} weather={weather} news={news?.text ?? null} fresh={news?.keys ?? NONE} onNews={onNews} picked={picked} onPick={setPicked} />
-          <Stations dash={dash} things={things} monitors={monitors} now={now} bump={bump} selected={ui.selected} onSelect={p.onSelect} onClear={p.onClear} onAdd={p.onAdd} discover={p.discover} />
+          <Stations dash={dash} things={things} monitors={monitors} now={now} bump={bump} selected={ui.selected} onSelect={p.onSelect} onClear={p.onClear} onAdd={p.onAdd} discover={p.discover} order={ui.repoOrder} onOrder={p.onOrder} />
         </div>
         <LowerDecks dash={dash} monitors={monitors} now={now} sync={sum.text} rate={rate} onConnection={p.onConnection} />
         <section className="service" aria-labelledby="a-settings">

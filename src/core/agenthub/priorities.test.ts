@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { demoWorld, DEMO_NOW } from '../../fixtures/demo-world';
 import { fixedClock } from '../clock';
@@ -73,6 +74,49 @@ describe('Agent Hub priorities', () => {
     expect((await box()).state).toBe('no-hub');
     await registerRepository(db, HUB, clock);
     expect((await box()).state).toBe('not-read'); // nothing left over from before
+  });
+});
+
+// Scenario names match docs/requirements/features/priorities-box-readable.feature.
+describe('Priorities under headings', () => {
+  // Agent Hub's own file as it was on 2026-12-28.
+  const real = readFileSync('src/fixtures/priorities-2026-12-28.md', 'utf8');
+
+  it('Each priority shows by name', () => {
+    const { items } = parsePriorities(real);
+    expect(items.map((i) => `${i.label} ${i.text}`)).toEqual([
+      '1. Agent Hub — Build a dependable development ecosystem',
+      '2. Obsidian — Plan its introduction into my workflow',
+      '3. Become a more capable, creative AI developer',
+      '4. Fieldnotes — Plan and create',
+      '5. Create more. Learn more.',
+    ]);
+    expect(items.every((i) => i.heading)).toBe(true);
+    expect(lines(items[1]!.items)).toEqual([
+      ' Determine how Obsidian can meaningfully improve my personal knowledge management, development workflows, and collaboration with AI agents.',
+      ' Focus on:',
+      '1. Identify practical use cases.',
+      '2. Start small. Establish value before expanding.',
+      '3. Security first. Understand data handling, access, integrations, and privacy before introducing sensitive information.',
+      '4. Identify opportunities for integration with Agent Hub and existing tools.',
+      ' The immediate objective is to finish planning and establish an incremental adoption strategy, not to migrate everything at once.',
+    ]);
+    // The sections that aren't priorities, and the rules between them.
+    expect(lines(items).join('\n')).not.toMatch(/Prioritize impact|Weekly Planning|Review these priorities|Ultimate objective|more than 30 days old|---/);
+  });
+
+  it('The date shows', () => expect(parsePriorities(real).updated).toBe('2026-12-19'));
+
+  it('The older format still reads', () => {
+    const { items } = parsePriorities('# Priorities\n\nUpdated: 2026-12-19\n\n1. One\n\n## Later\n\nNot now.\n\n2. Two\n');
+    expect(items).toEqual([{ label: '1.', text: 'One', items: [] }, { label: '2.', text: 'Two', items: [] }]);
+  });
+
+  it('keeps a wrapped paragraph together, and a priority with nothing under it', () => {
+    expect(parsePriorities('### 1. First\nOne line\nand its end.\n- a point\n  goes on\n\nAfter it.\n### 2) Second ###\n## Other\n- no\n').items).toEqual([
+      { label: '1.', text: 'First', heading: true, items: [{ label: '', text: 'One line and its end.', items: [] }, { label: '•', text: 'a point goes on', items: [] }, { label: '', text: 'After it.', items: [] }] },
+      { label: '2)', text: 'Second', heading: true, items: [] },
+    ]);
   });
 });
 

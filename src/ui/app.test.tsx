@@ -12,6 +12,7 @@ import { DEMO_NOW, demoWorld } from '../fixtures/demo-world';
 import type { ConnectionReport, Desktop } from '../app/platform';
 import type { Dashboard } from '../core/dashboard';
 import { App } from './App';
+import earth from './atmosphere/art/earth.svg';
 import { SyncBar } from './SyncBar';
 import { fitName, smoothPath } from './SpectrumPanel';
 
@@ -275,6 +276,20 @@ describe('NEON//OPS dashboard in fixture mode', () => {
     await user.keyboard('x');
     expect(list.innerHTML).toBe(before);
   });
+
+  // From docs/requirements/features/atmosphere-logo.feature.
+  it('Atmosphere shows its Earth logo', async () => {
+    const { open } = await fresh();
+    const user = await boot(open);
+    const logo = () => screen.getByRole('heading', { level: 1 }).querySelector('img')?.getAttribute('src');
+    expect(logo()).toMatch(/icons\/128x128\.png/);
+    await user.click(screen.getByRole('button', { name: 'Atmosphere' }));
+    await screen.findByRole('heading', { level: 1, name: 'Atmosphere' });
+    expect(logo()).toBe(earth);
+    await user.click(screen.getByRole('button', { name: 'Classic' }));
+    await screen.findByRole('heading', { level: 1, name: 'NEON//OPS' });
+    expect(logo()).toMatch(/icons\/128x128\.png/);
+  }, 40_000);
 
   it('shows the app clock in the header', async () => {
     const { open } = await fresh();

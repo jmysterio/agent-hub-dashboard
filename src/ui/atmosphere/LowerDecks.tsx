@@ -9,6 +9,7 @@ import { ExtLink } from '../links';
 import { Lamp } from '../Lamp';
 import { VERSION_LAMP } from '../OpsPanels';
 import { signals } from '../PullsPanel';
+import { Scope, ScopeWords } from '../Scope';
 import { LAYERS, PICTURES } from './art';
 import { Chart, useImages, type Draw } from './Chart';
 import { byNearest, drawBlocks, drawOrbit, drawPeaks, drawRods, drawTerrain, releaseState, RODS_SHOWN } from './charts';
@@ -128,19 +129,20 @@ export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Pr
         <section className="act" aria-labelledby="a-priorities">
           <h2 id="a-priorities">Priorities</h2>
           {dash.priorities.updated && <p className="sub">Updated {dash.priorities.updated}</p>}
-          <PriorityList priorities={dash.priorities} className="scroller" />
+          <PriorityList priorities={dash.priorities} edit={dash.prioritiesEdit} className="scroller" />
         </section>
       </div>
 
       <section className="crew" aria-labelledby="a-agents">
         <h2 id="a-agents">Agents</h2>
-        <p className="sub">{dash.agents.length ? 'No agent writes events yet, so there is nothing to tune in to. The screens stay on static until that changes.' : 'No Agent Hub repository is registered, so there are no agents to list.'}</p>
+        <p className="sub">{dash.agents.length ? `No agent writes events yet, so there is nothing to tune in to. The screens stay on static until that changes.${dash.agents.some((a) => a.retries !== undefined) ? ' Jesse’s is the exception: it shows his retries, read from GitHub’s checks.' : ''}` : 'No Agent Hub repository is registered, so there are no agents to list.'}</p>
         <ul>
           {dash.agents.map((a) => (
             <li key={a.name}>
-              <Crt picture={null}><b>No signal</b></Crt>
+              {a.retries === undefined ? <Crt picture={null}><b>No signal</b></Crt> : <span className="crt tuned"><Scope retries={a.retries} /></span>}
               <h3>{a.name}</h3>
               <p>{a.role ?? 'No role given'}. Status: {a.status}.</p>
+              {a.retries && <p><ScopeWords retries={a.retries} /></p>}
             </li>
           ))}
         </ul>
