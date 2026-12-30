@@ -178,10 +178,9 @@ p.more { margin: 0; }
 .spectrum-svg .ridge.front .trace { stroke: var(--cyan); stroke-width: 1.7; }
 .spectrum-svg .ridge.front .halo { stroke: rgba(0, 207, 232, .26); }
 .spectrum-svg .dot { fill: var(--bg); stroke: var(--cyan); stroke-width: 1.4; }
-.spectrum-svg .sq { fill: none; stroke: var(--muted); stroke-width: 1.5; }
-.spectrum-svg text { font-family: var(--mono); }
+.spectrum-svg text { font-family: var(--mono); cursor: default; }
 .spectrum-svg .val { font-size: 14px; fill: var(--text); }
-.spectrum-svg .val.amber { fill: var(--amber); }
+.spectrum-svg .val.muted { fill: var(--muted); }
 .spectrum-svg .lab { font-size: 11.5px; fill: var(--muted); }
 .spectrum-svg .rowname { font-size: 11.5px; fill: var(--muted); }
 
