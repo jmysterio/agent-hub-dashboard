@@ -219,6 +219,10 @@
   .act .priorities ol { gap: 4px; max-width: none; }
   .act .priorities .n { font: inherit; color: #ffce6b; }
   .act .priorities b { font-weight: 400; color: #ffce6b; }
+  .act .priorities > ol:has(> .named) { gap: 14px; }
+  .act .priorities h3 { font: inherit; color: #ffce6b; }
+  .act .edit { padding: 0 0 8px; }
+  .act .edit a { color: var(--sea); }
 }
 
 .crew {

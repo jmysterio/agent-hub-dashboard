@@ -203,6 +203,12 @@ p.more { margin: 0; }
 .priorities li { display: grid; grid-template-columns: 24px 1fr; overflow-wrap: anywhere; }
 .priorities .n { font: 12px/21px var(--mono); color: var(--muted); }
 .priorities b { font-weight: 600; }
+.priorities > ol:has(> .named) { gap: 18px; }
+.priorities .named { display: block; }
+.priorities .named > ol { margin-left: 24px; }
+.priorities h3 { display: grid; grid-template-columns: 24px 1fr; margin: 0; font-size: 15px; font-weight: 600; }
+.priorities .para { display: block; }
+.edit { margin: 0; padding-top: 12px; }
 
 /* Fixtures drawer */
 .fixtures { margin: 12px 20px 0; border-color: rgba(167, 139, 250, .45); }

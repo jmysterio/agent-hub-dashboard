@@ -259,7 +259,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
           <ReleasePanel dash={dash} expanded={!!ui.expanded.releases} onToggle={() => toggle('releases')} />
           <AgentsPanel dash={dash} expanded={!!ui.expanded.agents} onToggle={() => toggle('agents')} />
           {connection}
-          <PrioritiesPanel priorities={dash.priorities} expanded={!!ui.expanded.priorities} onToggle={() => toggle('priorities')} />
+          <PrioritiesPanel priorities={dash.priorities} edit={dash.prioritiesEdit} expanded={!!ui.expanded.priorities} onToggle={() => toggle('priorities')} />
           {system}
         </main>
       </div>

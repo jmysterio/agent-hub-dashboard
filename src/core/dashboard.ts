@@ -1,5 +1,5 @@
 import type { Clock } from './clock';
-import { prioritiesBox, type PrioritiesBox } from './agenthub/priorities';
+import { prioritiesBox, prioritiesEditUrl, type PrioritiesBox } from './agenthub/priorities';
 import type { SqlDb } from './db/sqldb';
 import { hubVersions, type HubVersion } from './agenthub/versions';
 import { deriveAttention, type AttentionItem } from './attention';
@@ -58,6 +58,8 @@ export interface Dashboard {
   statusCounts: Record<Status | 'Unclassified', number>;
   /** The list in the hub's priorities.md, whichever repos are on screen. */
   priorities: PrioritiesBox;
+  /** GitHub's page for editing that file. Null when no hub is watched. */
+  prioritiesEdit: string | null;
   /** The oldest last-good-sync among visible repos, so the header never overstates freshness. */
   oldestSuccessAt: string | null;
   anyFailing: boolean;
@@ -105,7 +107,7 @@ export async function loadDashboard(db: SqlDb, selected: string[], clock: Clock,
   const lastRate = vCards.map((c) => c.sync).filter((s) => s && s.rateLimitRemaining !== null).sort((a, b) => (a!.lastAttemptAt ?? '').localeCompare(b!.lastAttemptAt ?? '')).pop();
   return {
     mode, repos: cards, visibleIds: ids, stories: vStories, pulls: pulls.filter((p) => visible.has(p.repoId)), issues: issues.filter((i) => visible.has(i.repoId)),
-    attention: allAttention.filter((a) => visible.has(a.repoId)), statusCounts, priorities: prioritiesBox(!!hub, priorities),
+    attention: allAttention.filter((a) => visible.has(a.repoId)), statusCounts, priorities: prioritiesBox(!!hub, priorities), prioritiesEdit: hub ? prioritiesEditUrl(hub.id) : null,
     pipeline: pipelineHealth(runs.filter((r) => visible.has(r.repoId)), pulls.filter((p) => visible.has(p.repoId))),
     releases: releaseMonitor(ids, releaseInfo, pulls),
     versions: hubVersions(repos, ids),
