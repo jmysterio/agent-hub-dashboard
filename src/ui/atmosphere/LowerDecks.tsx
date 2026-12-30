@@ -128,7 +128,7 @@ export function LowerDecks({ dash, monitors, now, sync, rate, onConnection }: Pr
         <section className="act" aria-labelledby="a-priorities">
           <h2 id="a-priorities">Priorities</h2>
           {dash.priorities.updated && <p className="sub">Updated {dash.priorities.updated}</p>}
-          <PriorityList priorities={dash.priorities} className="scroller" />
+          <PriorityList priorities={dash.priorities} edit={dash.prioritiesEdit} className="scroller" />
         </section>
       </div>
 
