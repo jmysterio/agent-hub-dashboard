@@ -1,6 +1,6 @@
 import { chromium, type Browser, type Page } from 'playwright';
 import { createServer, type ViteDevServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, type TestContext } from 'vitest';
 import { addLast, cleanOrder, inOrder } from '../core/order';
 import { browserPath } from '../testing/browser';
 
@@ -25,8 +25,11 @@ const LOOKS = {
 } as const;
 type Look = keyof typeof LOOKS;
 
-async function app(look: Look, viewport = { width: 1440, height: 900 }) {
-  const page = await (await browser.newContext({ viewport })).newPage();
+/** The app in its own window, closed when the test ends. The scenery holds still: drawing it in every window at once is too much for GitHub's small machine. */
+async function app({ onTestFinished }: TestContext, look: Look, viewport = { width: 1440, height: 900 }) {
+  const context = await browser.newContext({ viewport, reducedMotion: 'reduce' });
+  onTestFinished(() => context.close());
+  const page = await context.newPage();
   await page.goto(server.resolvedUrls!.local[0]!);
   await show(page, look);
   return page;
@@ -54,8 +57,8 @@ async function drag(page: Page, look: Look, name: string, over: string, part: 't
 const START = ['agent-hub', 'clean-slate', 'orbit-watch', 'weather-loom'];
 
 describe.concurrent.each(['Atmosphere', 'Classic'] as const)('Put the repo list in my own order: %s', (look) => {
-  it('Drag to reorder', async () => {
-    const page = await app(look);
+  it('Drag to reorder', async (test) => {
+    const page = await app(test, look);
     expect(await names(page, look)).toEqual(START);
     await drag(page, look, 'orbit-watch', 'agent-hub', 'top');
     expect(await page.locator('.gap-before').count()).toBe(1); // where it will land
@@ -68,8 +71,8 @@ describe.concurrent.each(['Atmosphere', 'Classic'] as const)('Put the repo list 
     expect(await page.locator('.stations [aria-pressed="true"], .repolist :checked').count()).toBe(0); // a drag doesn't also pick the repo
   }, 60_000);
 
-  it('Escape puts it back, and the arrow keys move it', async () => {
-    const page = await app(look);
+  it('Escape puts it back, and the arrow keys move it', async (test) => {
+    const page = await app(test, look);
     await drag(page, look, 'orbit-watch', 'agent-hub', 'top');
     await page.keyboard.press('Escape');
     await page.mouse.up();
@@ -85,8 +88,8 @@ describe.concurrent.each(['Atmosphere', 'Classic'] as const)('Put the repo list 
 });
 
 describe.concurrent('Put the repo list in my own order', () => {
-  it('The order is kept', async () => {
-    const page = await app('Atmosphere');
+  it('The order is kept', async (test) => {
+    const page = await app(test, 'Atmosphere');
     await drag(page, 'Atmosphere', 'weather-loom', 'agent-hub', 'top');
     await page.mouse.up();
     const mine = ['weather-loom', 'agent-hub', 'clean-slate', 'orbit-watch'];
@@ -99,8 +102,8 @@ describe.concurrent('Put the repo list in my own order', () => {
     expect(await names(page, 'Classic')).toEqual(mine);
   }, 60_000);
 
-  it('A new repo goes last', async () => {
-    const page = await app('Classic');
+  it('A new repo goes last', async (test) => {
+    const page = await app(test, 'Classic');
     const add = async (name: string) => {
       await page.getByRole('textbox', { name: /Add a repository/ }).fill(name);
       await page.getByRole('button', { name: 'Add', exact: true }).click();
@@ -131,8 +134,8 @@ describe.concurrent('Put the repo list in my own order', () => {
     expect(addLast(['a', 'b'], shown, 'a')).toEqual(['a', 'b']);
   });
 
-  it('lands where the pointer is after the page scrolls during a drag', async () => {
-    const page = await app('Atmosphere', { width: 1000, height: 700 }); // narrow, so the page scrolls and not the list
+  it('lands where the pointer is after the page scrolls during a drag', async (test) => {
+    const page = await app(test, 'Atmosphere', { width: 1000, height: 700 }); // narrow, so the page scrolls and not the list
     await row(page, 'Atmosphere', 'orbit-watch').scrollIntoViewIfNeeded();
     await grip(page, 'Atmosphere', 'agent-hub').hover();
     const before = (await row(page, 'Atmosphere', 'agent-hub').boundingBox())!;
