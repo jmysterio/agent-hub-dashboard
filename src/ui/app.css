@@ -10,7 +10,9 @@ body::after {
   mix-blend-mode: multiply; opacity: 0.55;
 }
 
-.wordmark { margin: 0; font: 600 22px/1 var(--mono); letter-spacing: .05em; }
+.wordmark { display: flex; align-items: center; margin: 0; font: 600 22px/1 var(--mono); letter-spacing: .05em; }
+/* Both looks' logos, so they stay a pair. */
+.logo { flex: none; width: 26px; height: 26px; margin-right: 9px; }
 .wordmark b { color: var(--teal); font-weight: 600; }
 
 /* Top bar */

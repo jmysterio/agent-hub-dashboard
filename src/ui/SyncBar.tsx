@@ -4,6 +4,7 @@ import { ageLabel, clockTime } from './format';
 import { Lamp, type LampKind } from './Lamp';
 import { LookSwitch } from './LookSwitch';
 import type { Look } from '../app/runtime';
+import { Wordmark } from './Wordmark';
 
 /** `detail` is the changing part (a request count). It is shown but kept out of the announced text, so a long sync does not read out every request. */
 export function syncSummary(dash: Dashboard, syncing: boolean, now: Date, progress: SyncProgress | null = null): { lamp: LampKind; text: string; detail?: string } {
@@ -43,7 +44,7 @@ export function SyncBar({ dash, syncing, now, fixtureMode, progress, onConnectio
   const rate = rateLimitText(dash.rateLimit);
   return (
     <header className="top">
-      <h1 className="wordmark">NEON<b>//</b>OPS</h1>
+      <Wordmark />
       <nav className="mode" aria-label="Dashboard mode">
         <button type="button" className={dash.mode === 'all' ? 'on' : ''} aria-pressed={dash.mode === 'all'} onClick={onAll}>All repositories</button>
         <span className={dash.mode === 'two' ? 'on' : ''} aria-current={dash.mode === 'two' ? 'true' : undefined}>2 selected</span>

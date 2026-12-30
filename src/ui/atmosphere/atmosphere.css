@@ -36,7 +36,7 @@
   position: sticky; top: 0; z-index: 10; background: #000; min-height: 50px; padding: 0 18px;
   display: grid; grid-template-columns: 262px minmax(0, 1fr) auto; gap: 20px; align-items: center;
 
-  h1 { font-size: 19px; color: var(--glow); text-shadow: 0 0 14px #5fe0b055; }
+  h1 { display: flex; align-items: center; font-size: 19px; color: var(--glow); text-shadow: 0 0 14px #5fe0b055; }
   .now { display: flex; gap: 18px; align-items: baseline; white-space: nowrap; overflow: hidden; font-size: 15px; color: var(--glow); }
   .now span { flex: none; }
   .now small { font: 13px var(--bit); color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
@@ -267,7 +267,7 @@ main > .service {
   .a-top .has-news .fact { display: none; }
 }
 @media (max-width: 1330px) {
-  .a-top { grid-template-columns: 170px minmax(0, 1fr) auto; }
+  .a-top { grid-template-columns: 184px minmax(0, 1fr) auto; }
   .zone { grid-template-columns: minmax(0, 1fr) calc(440px * var(--k)); }
   .side { display: contents; }
   .side .report, .slip.sky { display: none; }

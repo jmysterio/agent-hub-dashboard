@@ -1,4 +1,5 @@
 import '@fontsource/departure-mono/400.css';
+import earth from './art/earth.svg';
 import '@fontsource/zen-dots/400.css';
 import './atmosphere.css';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -77,7 +78,7 @@ export default function Atmosphere(p: AtmosphereProps) {
   return (
     <div className="atmo">
       <header className="a-top">
-        <h1>Atmosphere</h1>
+        <h1><img className="logo" src={earth} alt="" />Atmosphere</h1>
         <p className={`now zen ${news ? 'has-news' : ''}`}>
           <span>{weather.name}</span>
           <small className="fact">{weather.line}</small>

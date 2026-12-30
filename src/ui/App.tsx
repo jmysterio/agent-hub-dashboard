@@ -19,6 +19,7 @@ import { SyncBar } from './SyncBar';
 import type { SyncProgress } from '../core/sync/service';
 import { SystemCheck } from './SystemCheck';
 import { useAway } from './viewing';
+import { Wordmark } from './Wordmark';
 
 /** Loaded only when it is used, so the classic look does not pay for the other one's art and fonts. */
 const Atmosphere = lazy(() => import('./atmosphere/Atmosphere'));
@@ -189,7 +190,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   if (fatal) {
     return (
       <main className="dashboard">
-        <h1 className="wordmark">NEON<b>//</b>OPS</h1>
+        <Wordmark />
         <p className="problem" role="alert">The local database could not be opened: {fatal}. Nothing was sent anywhere. Restart the app; if this repeats, the System check panel needs the details.</p>
       </main>
     );
@@ -197,7 +198,7 @@ export function App({ open = openAppDatabase, desktop: given }: { open?: () => P
   if (!rt || !dash) {
     return (
       <main className="dashboard">
-        <h1 className="wordmark">NEON<b>//</b>OPS</h1>
+        <Wordmark />
         <p className="empty" role="status">Opening the local database…</p>
       </main>
     );
