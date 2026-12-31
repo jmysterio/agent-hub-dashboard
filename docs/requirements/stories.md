@@ -11,6 +11,7 @@ The solution architect (Agent Hub `agents/solution-architect.md`) adds a row for
 | Put the repo list in my own order | none | docs/requirements/features/reorder-repos.feature | Ready to build | 2026-12-27 |
 | Jesse's screen shows his retries, like an oscilloscope | none | docs/requirements/features/agent-retry-graphs.feature | Ready to build | 2026-12-28 |
 | Atmosphere look and the look switch | none | docs/requirements/features/atmosphere-look.feature | Done | 2026-12-28 |
+| The dashboard's release gate catches up with Agent Hub's | none | docs/requirements/features/gate-catches-up.feature | Backlog | 2026-12-31 |
 | An island with a lair in the sea | Island and sea | docs/requirements/features/island-lair.feature | Backlog | 2026-12-28 |
 | A shark and an octopus under the water | Island and sea | docs/requirements/features/sea-creatures.feature | Backlog | 2026-12-28 |
 | Rocks in place of the shrubs | Island and sea | docs/requirements/features/rocks-not-shrubs.feature | Backlog | 2026-12-28 |
