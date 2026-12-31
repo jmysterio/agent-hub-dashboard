@@ -2,7 +2,7 @@
 
 This repo follows [Agent Hub](https://github.com/jmysterio/agent-hub), the shared process for all my repos.
 
-Agent Hub version: [v2026.12.30b](https://github.com/jmysterio/agent-hub/tree/v2026.12.30b)
+Agent Hub version: [v2026.12.31](https://github.com/jmysterio/agent-hub/tree/v2026.12.31)
 
 - Branches, stories, releases and deploys follow Agent Hub at that version.
 - Small tweaks for this repo only live in this repo's own files. Shared changes go into Agent Hub.
